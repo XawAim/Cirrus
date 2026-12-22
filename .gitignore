@@ -1,0 +1,11 @@
+# Сборки Rojo
+/build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+
+# Системный мусор
+.DS_Store
+Thumbs.db
