@@ -2,6 +2,37 @@
   "name": "Cirrus",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "AuthorityMode": "Server"
+      },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [512, 20, 512],
+          "Position": [0, -10, 0],
+          "Material": "Concrete",
+          "Color": [0.35, 0.37, 0.4],
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+        }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [12, 1, 12],
+          "Position": [0, 0.5, 0],
+          "Material": "Concrete",
+          "Color": [0.22, 0.5, 0.32],
+          "Neutral": true,
+          "Duration": 0,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+        }
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
