@@ -2,7 +2,7 @@
 Статус: можно брать задачи этапа 1 из `docs/TASKS.md` (1.1–1.6). Рекомендуемый порядок: 1.1 (CI) параллельно с 1.2 → 1.3 → 1.4 → 1.5 → 1.6. Перед стартом этапа 1 прочитать `docs/STAGE1_PLAN.md`.
 
 В работе (задача, кто взял, ветка):
-- Задача 1.3 — Codex, `feat/codex-r15-block-character`: R15-персонаж с блочными пропорциями и проверкой Server Authority.
+- Активных задач нет. Задача 1.3 готова в `feat/codex-r15-block-character`.
 
 Сделано (дата, что):
 - 2026-12-22: создан локальный репозиторий Git (ветка `main`), рабочая ветка `feat/setup`.
@@ -24,6 +24,8 @@
 - 2026-12-23: задача 1.4 закрыта — прототип `Simulation`: `src/shared/Simulation.luau`, `src/shared/InputSetup.luau`, `src/shared/Config/InputConfig.luau`, `src/shared/Config/MovementConfig.luau`, `src/server/SimulationBootstrap.server.luau`, `src/client/SimulationBootstrap.client.luau`. Ввод — `InputAction` (`Sprint`: LeftShift/ButtonL3, `Crouch`: C/ButtonB), состояние — атрибут `MovementStance` на персонаже, скорость — `Humanoid.WalkSpeed` внутри `RunService:BindToSimulation()`. Проверено в Studio (соло, Play, Server Authority): консоль без ошибок; Shift → `Sprint`/24 на клиенте и сервере; C → `Crouch`/8; оба зажаты → `Crouch`; после отпускания → `Walk`/16. `stylua`, `selene`, `rojo build` и CI — чисто. Два клиента и задержка не проверялись — это задача 1.5.
 - 2026-12-23: задача 1.1 закрыта — CI на GitHub Actions (`.github/workflows/ci.yml`): на каждый пуш запускаются `stylua --check src/`, `selene src/`, `rojo build`. Прогон на `feat/siph-ci` и на `main` прошёл успешно (около 14 с). Для публичного репозитория минуты Actions бесплатны.
 - 2026-12-23: в `AGENTS.md` (раздел 3) добавлено правило вызова Roblox Studio MCP: сначала `Roblox_Studio_list_roblox_studios()`, затем все инструменты с обязательным `studio_id`. Причина: ИИ-агенты постоянно вызывали `list_roblox_skills` без `studio_id` и получали `Invalid arguments / Missing key studio_id`.
+- 2026-12-23: добавлен `src/server/CharacterSetup.server.luau`: после загрузки внешности игрока сервер применяет классические блочные пропорции к R15 через `HumanoidDescription`.
+- 2026-12-23: задача 1.3 проверена в Studio Play: `Humanoid.RigType = R15`, `BodyTypeScale = 0`, `ProportionScale = 0`, `HeightScale = 1`; ошибок скрипта нет.
 
 Известные баги:
 - В Output при плейтесте предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (у Siph — три, у Drew1lovee — пять). Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
