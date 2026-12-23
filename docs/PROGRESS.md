@@ -2,7 +2,7 @@
 Статус: можно брать задачи этапа 1 из `docs/TASKS.md` (1.1–1.6). Рекомендуемый порядок: 1.1 (CI) параллельно с 1.2 → 1.3 → 1.4 → 1.5 → 1.6. Перед стартом этапа 1 прочитать `docs/STAGE1_PLAN.md`.
 
 В работе (задача, кто взял, ветка):
-- 1.1 CI на GitHub Actions — Siph, ветка `feat/siph-ci`. Остальные задачи свободны, см. `docs/TASKS.md`.
+- Активных задач нет. Список задач и кто что взял — в `docs/TASKS.md`.
 
 Сделано (дата, что):
 - 2026-12-22: создан локальный репозиторий Git (ветка `main`), рабочая ветка `feat/setup`.
@@ -20,6 +20,7 @@
 - 2026-12-23: на GitHub включено правило для ветки `main` — её нельзя удалить и нельзя перезаписать историю (force push); обычные пуши разрешены.
 - 2026-12-23: Drew1lovee (Windows) повторил запуск из Git, задача 0.3 закрыта. Установлены Rojo 7.7.1, StyLua 2.6.0, selene 0.33.0 в `%LOCALAPPDATA%\Programs\` (добавлены в PATH пользователя). `selene src/` — 0 ошибок, `rojo build -o build/Cirrus.rbxl` — успешно, `rojo serve` — `localhost:34872`. В Studio (Rojo 7.7.1 → Connect → Play через Studio MCP) в Output обе строки: `[Cirrus] Сервер запущен`, `[Cirrus] Клиент запущен`; структура в Play: `ReplicatedStorage.Shared` (Folder), `ServerScriptService.Server` → `Bootstrap` (Script), `PlayerScripts.Client` → `Bootstrap` (LocalScript). Те же 5 предупреждений `rbxassetid://203785492`, что и у Siph. Этап 0 закрыт.
 - 2026-12-23: добавлен `.gitattributes` (`* text=auto eol=lf`, бинарные расширения помечены `binary`) — переводы строк в репозитории и на диске всегда LF. Причина: на Windows после клона `stylua --check src/` падал из-за CRLF. После правки `stylua --check src/` — без замечаний, `selene src/` — 0 ошибок.
+- 2026-12-23: задача 1.1 закрыта — CI на GitHub Actions (`.github/workflows/ci.yml`): на каждый пуш запускаются `stylua --check src/`, `selene src/`, `rojo build`. Прогон на `feat/siph-ci` и на `main` прошёл успешно (около 14 с). Для публичного репозитория минуты Actions бесплатны.
 
 Известные баги:
 - В Output при плейтесте предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (у Siph — три, у Drew1lovee — пять). Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
