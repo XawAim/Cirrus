@@ -58,6 +58,7 @@ API Roblox часто меняется. Перед использованием 
 - Инструменты: Opencode, Rojo, Git, Rokit, StyLua, selene, luau-lsp, встроенный Studio MCP.
 - **Один источник правды для кода: файлы на диске.** Скрипты под Rojo не редактируй через Studio MCP.
 - Studio MCP используй для того, чего нет в файлах: инстансы, свойства, UI, карты, плейтесты, консоль.
+- **Roblox Studio MCP: у ВСЕХ его инструментов обязателен `studio_id`.** Сначала вызови `Roblox_Studio_list_roblox_studios()` (параметров нет) и возьми `id` нужной Studio. Потом передавай его: `Roblox_Studio_list_roblox_skills({ studio_id: "<id>" })`, `Roblox_Studio_get_roblox_skill({ studio_id: "<id>", skill_name: "..." })`, `Roblox_Studio_get_best_practices({ studio_id: "<id>" })` и т.д. Вызов `list_roblox_skills` без `studio_id` падает с ошибкой `Missing key studio_id` — не повторяй его и не вызывай с пустым объектом. Если Studio не запущена или список пуст — скажи тимлиду открыть Studio и включить MCP.
 - Ветки: `main` всегда запускается; работа идёт в `feat/<название>`. Перед задачей делай `git pull`.
 - Два тимлида не правят один файл одновременно. Кто что взял, пишется в `docs/PROGRESS.md`.
 - Git не умеет объединять бинарные файлы (`.rbxl`, `.rbxm`). Одну карту или модель редактирует один человек за раз.
