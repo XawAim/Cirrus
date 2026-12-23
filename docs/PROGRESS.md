@@ -10,7 +10,7 @@
 - 2026-12-22: созданы `stylua.toml`, `selene.toml`, `.luaurc`, `.gitignore`, `opencode.json`.
 - 2026-12-22: добавлены заглушки `src/server/Bootstrap.server.luau` и `src/client/Bootstrap.client.luau` — печатают приветствие в консоль, чтобы проверить синхронизацию Rojo.
 - 2026-12-22: проверено локально: `stylua --check src/` — без замечаний, `selene src/` — 0 ошибок, `rojo build -o build/Cirrus.rbxl` — успешно; состав сборки: `ReplicatedStorage.Shared` (Folder), `ServerScriptService.Server` (Folder) → `Bootstrap` (Script), `StarterPlayer.StarterPlayerScripts.Client` (Folder) → `Bootstrap` (LocalScript).
-- 2026-12-23: создан репозиторий GitHub https://github.com/XawAim/Cirrus. Из-за ошибки 422 на бесплатном GitHub соавтора пригласили через временное открытие репозитория; `Drew1lovee` приглашение принял и стал соавтором с правом записи (write). После этого репозиторий снова переведён в приватный, `Drew1lovee` остался в соавторах.
+- 2026-12-23: создан репозиторий GitHub https://github.com/XawAim/Cirrus (публичный). `Drew1lovee` — соавтор с правом записи (write); приглашение принял. Проверено: после возврата репозитория в приватный соавтора выкидывает, поэтому репозиторий оставлен публичным. Настройка «запретить форки» для публичного личного репозитория недоступна.
 - 2026-12-23: добавлены `LICENSE` (все права защищены, лицензия на использование не выдаётся) и `README.md` с предупреждением об авторских правах.
 - 2026-12-23: Studio MCP подключён (Studio запущена, но место не открыто: `Place is not open`).
 - 2026-12-23: создан `docs/STAGE1_PLAN.md` — план этапа 1 и варианты Server Authority простыми словами.
@@ -19,7 +19,7 @@
 - нет.
 
 Ждём от людей (ассеты, решения):
-- `Drew1lovee` должен принять приглашение в соавторы в GitHub (письмо или раздел Notifications).
+- `Drew1lovee` — соавтор с правом записи; если доступ пропал, пусть откроет https://github.com/XawAim/Cirrus (репозиторий публичный) и проверит, что вошёл в свой аккаунт `Drew1lovee`.
 - Удалить тестовый репозиторий `XawAim/collab-test-tmp` (создавался для проверки приглашений): у токена `gh` нет прав на удаление, нужно удалить вручную на GitHub: Settings → General → Danger Zone → Delete this repository.
 - Имя группы Roblox и место (Game), куда будет публиковаться проект (пока группы нет — тесты только локальные в Studio).
 - Решение по варианту движения (A/B/C) — после прототипа Server Authority; в `docs/DECISIONS.md` пока не записано.
