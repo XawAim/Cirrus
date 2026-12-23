@@ -17,8 +17,9 @@
 
 | № | Задача | Какие файлы | Кто | Ветка | Статус |
 |---|---|---|---|---|---|
-| 0.1 | Проверить синхронизацию Rojo: `rojo serve` → в Studio плагин Rojo → Connect → Play → в Output две строки `[Cirrus] ...` | — | — | — | свободно |
+| 0.1 | Проверить синхронизацию Rojo: `rojo serve` → Rojo → Connect → Play → две строки в Output. **Проверено 2026-12-23:** структура синхронизирована (`Shared`, `Server.Bootstrap`, `Client.Bootstrap`), в Output обе строки `[Cirrus] Сервер запущен` и `[Cirrus] Клиент запущен` | — | Siph | — | готово |
 | 0.2 | Удалить тестовый репозиторий `XawAim/collab-test-tmp` на GitHub (Settings → General → Danger Zone) | — | Siph | — | свободно |
+| 0.3 | Повторить запуск из Git у себя: склонировать репозиторий, в папке проекта `rojo serve`, в Studio Rojo → Connect, Play → две строки в Output. Без этого этап 0 не закрыт | — | — | — | свободно |
 | 1.1 | CI на GitHub Actions: на каждый пуш запускать `stylua --check`, `selene`, `rojo build` | `.github/workflows/` | — | — | свободно |
 | 1.2 | Базовый забег без Server Authority: 2 клиента, задержка 100 мс, записать ощущения (после 0.1) | `docs/STAGE1_PLAN.md` (заметки) | — | — | свободно |
 | 1.3 | Включить `Workspace.AuthorityMode = Server` в Studio, забег со стандартным персонажем, сравнить с 1.2 (после 1.2) | — | — | — | свободно |
