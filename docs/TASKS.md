@@ -11,7 +11,7 @@
 5. Задачу со статусом **в работе** у другого не трогать. Файлы из её колонки «Какие файлы» — тоже не трогать без согласования.
 6. Ветка — своя: `feat/<имя>-<короткое название>`, например `feat/siph-movement-prototype`.
 
-Статусы: `свободно` → `в работе` → `на проверке` → `готово`.
+Статусы: `свободно` → `в работе` → `на проверке` → `готово`; `пропущено` — задача снята решением тимлида.
 
 ## Задачи
 
@@ -22,9 +22,9 @@
 | 0.2 | Удалить тестовый репозиторий `XawAim/collab-test-tmp` на GitHub (Settings → General → Danger Zone) | — | Siph | — | свободно |
 | 0.3 | Повторить запуск из Git у себя: склонировать репозиторий, в папке проекта `rojo serve`, в Studio Rojo → Connect, Play → две строки в Output. Без этого этап 0 не закрыт. **Проверено 2026-12-23 (Drew1lovee, Windows):** репозиторий склонирован, `rojo build` собрал `build/Cirrus.rbxl`, `rojo serve` слушает `localhost:34872`, Studio подключена (Rojo 7.7.1 → Cirrus), Play запущен через Studio MCP. В Output: `[Cirrus] Сервер запущен` и `[Cirrus] Клиент запущен`. В Play: `ReplicatedStorage.Shared` (Folder), `ServerScriptService.Server` → `Bootstrap` (Script), `PlayerScripts.Client` → `Bootstrap` (LocalScript). Этап 0 закрыт | — | Drew1lovee | `feat/drew-stage0-check` | готово |
 | 1.1 | CI на GitHub Actions: на каждый пуш запускать `stylua --check`, `selene`, `rojo build`. **Сделано 2026-12-23 (Siph):** `.github/workflows/ci.yml` — job `stylua + selene + rojo build` на `ubuntu-latest`, инструменты ставятся из релизов (StyLua 2.6.0, selene 0.33.0, Rojo 7.7.1), `actions/checkout@v7`. Прогон на `feat/siph-ci` и на `main` — зелёный (~14 с) | `.github/workflows/` | Siph | `feat/siph-ci` | готово |
-| 1.2 | Базовый забег без Server Authority: 2 клиента, задержка 100 мс, записать ощущения (после 0.1) | `docs/STAGE1_PLAN.md` (заметки) | — | — | свободно |
-| 1.3 | Включить `Workspace.AuthorityMode = Server` в Studio, забег со стандартным персонажем, сравнить с 1.2 (после 1.2) | — | — | — | свободно |
-| 1.4 | Прототип общего модуля `Simulation`: бег, спринт, присед; ввод через `InputAction`, состояние через атрибуты | `src/shared/`, `src/server/`, `src/client/` | — | — | свободно |
+| 1.2 | Базовый забег без Server Authority: 2 клиента, задержка 100 мс, записать ощущения (после 0.1). **Пропущено 2026-12-23 по решению тимлида:** сравнительный базовый забег не делаем | — | Siph | — | пропущено |
+| 1.3 | Включить `Workspace.AuthorityMode = Server` в Studio, забег со стандартным персонажем (1.2 пропущена, сравнение не делаем) | — | — | — | свободно |
+| 1.4 | Прототип общего модуля `Simulation`: бег, спринт, присед; ввод через `InputAction`, состояние через атрибуты | `src/shared/`, `src/server/`, `src/client/` | Siph | `feat/siph-simulation-prototype` | в работе |
 | 1.5 | Замеры под задержкой 100 и 200 мс, визуализатор Server Authority (после 1.3 и 1.4) | `docs/STAGE1_PLAN.md` (заметки) | — | — | свободно |
 | 1.6 | Записать решение по Server Authority (да/нет) в `DECISIONS.md` (после 1.5) | `docs/DECISIONS.md` | — | — | свободно |
 
