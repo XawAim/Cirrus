@@ -19,10 +19,10 @@
 - 2026-12-23: проверен запуск в Studio через Rojo (Siph): `rojo serve`, открыта сборка `build/Cirrus.rbxl`, Rojo → Connect, Play через Studio MCP. Структура синхронизировалась, в Output: `[Cirrus] Сервер запущен` и `[Cirrus] Клиент запущен`. Задача 0.1 закрыта.
 - 2026-12-23: на GitHub включено правило для ветки `main` — её нельзя удалить и нельзя перезаписать историю (force push); обычные пуши разрешены.
 - 2026-12-23: Drew1lovee (Windows) повторил запуск из Git, задача 0.3 закрыта. Установлены Rojo 7.7.1, StyLua 2.6.0, selene 0.33.0 в `%LOCALAPPDATA%\Programs\` (добавлены в PATH пользователя). `selene src/` — 0 ошибок, `rojo build -o build/Cirrus.rbxl` — успешно, `rojo serve` — `localhost:34872`. В Studio (Rojo 7.7.1 → Connect → Play через Studio MCP) в Output обе строки: `[Cirrus] Сервер запущен`, `[Cirrus] Клиент запущен`; структура в Play: `ReplicatedStorage.Shared` (Folder), `ServerScriptService.Server` → `Bootstrap` (Script), `PlayerScripts.Client` → `Bootstrap` (LocalScript). Те же 5 предупреждений `rbxassetid://203785492`, что и у Siph. Этап 0 закрыт.
+- 2026-12-23: добавлен `.gitattributes` (`* text=auto eol=lf`, бинарные расширения помечены `binary`) — переводы строк в репозитории и на диске всегда LF. Причина: на Windows после клона `stylua --check src/` падал из-за CRLF. После правки `stylua --check src/` — без замечаний, `selene src/` — 0 ошибок.
 
 Известные баги:
 - В Output при плейтесте предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (у Siph — три, у Drew1lovee — пять). Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
-- Windows: `stylua --check src/` падает, хотя код отформатирован. Причина: Git при клоне переводит переводы строк в CRLF (`core.autocrlf=true`), а в `stylua.toml` стоит `line_endings = "Unix"`. Лечится файлом `.gitattributes` (`*.luau text eol=lf`); пока не добавлен — на Windows форматирование проверять после `stylua src/` или не полагаться на `--check`.
 - `opencode.json` в репозитории прописывает путь к Studio MCP для macOS, поэтому на Windows Opencode не запускает StudioMCP (`opencode mcp list` → ошибка). На Windows MCP работает, если запускать `%LOCALAPPDATA%\Roblox\mcp.bat` напрямую; общий файл для двух ОС ещё не придуман (варианты: убрать `opencode.json` из Git и держать локально, или прописать путь под свою ОС).
 
 Ждём от людей (ассеты, решения):
@@ -32,4 +32,3 @@
 - Решение: использовать ли Rokit и luau-lsp (сейчас не установлены; для проверки хватает Rojo 7.7.1, StyLua 2.6.0, selene 0.33.0).
 - Ассеты: моделей оружия и анимаций пока нет, в `docs/ANIMATIONS.md` — статус «нужно».
 - Решить, как хранить настройку Studio MCP для двух ОС (см. «Известные баги» про `opencode.json`).
-- Решить, добавлять ли `.gitattributes` для переводов строк (см. «Известные баги» про `stylua --check` на Windows).
