@@ -1,8 +1,8 @@
-Текущий этап: 0 — Настройка (репозиторий, Rojo, MCP, структура). Критерий готовности: оба тимлида запускают проект из Git.
-Статус: Siph проверил запуск 2026-12-23 (Rojo Connect → Play → в Output обе строки). Осталось: `Drew1lovee` повторяет запуск у себя (задача 0.3 в `docs/TASKS.md`). После этого этап 0 закрыт и начинается этап 1.
+Текущий этап: 1 — Персонаж, камера, базовое движение, тест Server Authority. Этап 0 закрыт 2026-12-23: оба тимлида запустили проект из Git (Siph — задача 0.1, Drew1lovee — задача 0.3).
+Статус: можно брать задачи этапа 1 из `docs/TASKS.md` (1.1–1.6). Рекомендуемый порядок: 1.1 (CI) параллельно с 1.2 → 1.3 → 1.4 → 1.5 → 1.6. Перед стартом этапа 1 прочитать `docs/STAGE1_PLAN.md`.
 
 В работе (задача, кто взял, ветка):
-- 0.3 — Drew1lovee, ветка `feat/drew-stage0-check` (повторный запуск из Git у Drew). Остальные задачи свободны, список — в `docs/TASKS.md`.
+- Активных задач нет. Список задач и кто что взял — в `docs/TASKS.md`.
 
 Сделано (дата, что):
 - 2026-12-22: создан локальный репозиторий Git (ветка `main`), рабочая ветка `feat/setup`.
@@ -18,15 +18,18 @@
 - 2026-12-23: добавлена общая доска задач `docs/TASKS.md` и правила для двух ИИ-агентов в `AGENTS.md` (раздел «Если ты ИИ-агент одного из тимлидов: как не делать работу другого»).
 - 2026-12-23: проверен запуск в Studio через Rojo (Siph): `rojo serve`, открыта сборка `build/Cirrus.rbxl`, Rojo → Connect, Play через Studio MCP. Структура синхронизировалась, в Output: `[Cirrus] Сервер запущен` и `[Cirrus] Клиент запущен`. Задача 0.1 закрыта.
 - 2026-12-23: на GitHub включено правило для ветки `main` — её нельзя удалить и нельзя перезаписать историю (force push); обычные пуши разрешены.
+- 2026-12-23: Drew1lovee (Windows) повторил запуск из Git, задача 0.3 закрыта. Установлены Rojo 7.7.1, StyLua 2.6.0, selene 0.33.0 в `%LOCALAPPDATA%\Programs\` (добавлены в PATH пользователя). `selene src/` — 0 ошибок, `rojo build -o build/Cirrus.rbxl` — успешно, `rojo serve` — `localhost:34872`. В Studio (Rojo 7.7.1 → Connect → Play через Studio MCP) в Output обе строки: `[Cirrus] Сервер запущен`, `[Cirrus] Клиент запущен`; структура в Play: `ReplicatedStorage.Shared` (Folder), `ServerScriptService.Server` → `Bootstrap` (Script), `PlayerScripts.Client` → `Bootstrap` (LocalScript). Те же 5 предупреждений `rbxassetid://203785492`, что и у Siph. Этап 0 закрыт.
 
 Известные баги:
-- В Output при плейтесте три предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type`. Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
+- В Output при плейтесте предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (у Siph — три, у Drew1lovee — пять). Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
+- Windows: `stylua --check src/` падает, хотя код отформатирован. Причина: Git при клоне переводит переводы строк в CRLF (`core.autocrlf=true`), а в `stylua.toml` стоит `line_endings = "Unix"`. Лечится файлом `.gitattributes` (`*.luau text eol=lf`); пока не добавлен — на Windows форматирование проверять после `stylua src/` или не полагаться на `--check`.
+- `opencode.json` в репозитории прописывает путь к Studio MCP для macOS, поэтому на Windows Opencode не запускает StudioMCP (`opencode mcp list` → ошибка). На Windows MCP работает, если запускать `%LOCALAPPDATA%\Roblox\mcp.bat` напрямую; общий файл для двух ОС ещё не придуман (варианты: убрать `opencode.json` из Git и держать локально, или прописать путь под свою ОС).
 
 Ждём от людей (ассеты, решения):
-- `Drew1lovee` — соавтор с правом записи; если доступ пропал, пусть откроет https://github.com/XawAim/Cirrus (репозиторий публичный) и проверит, что вошёл в свой аккаунт `Drew1lovee`.
 - Удалить тестовый репозиторий `XawAim/collab-test-tmp` (создавался для проверки приглашений): у токена `gh` нет прав на удаление, нужно удалить вручную на GitHub: Settings → General → Danger Zone → Delete this repository.
 - Имя группы Roblox и место (Game), куда будет публиковаться проект (пока группы нет — тесты только локальные в Studio).
 - Решение по варианту движения (A/B/C) — после прототипа Server Authority; в `docs/DECISIONS.md` пока не записано.
 - Решение: использовать ли Rokit и luau-lsp (сейчас не установлены; для проверки хватает Rojo 7.7.1, StyLua 2.6.0, selene 0.33.0).
 - Ассеты: моделей оружия и анимаций пока нет, в `docs/ANIMATIONS.md` — статус «нужно».
-- Плейтест в Studio через MCP ещё не делали: место в Studio не открыто.
+- Решить, как хранить настройку Studio MCP для двух ОС (см. «Известные баги» про `opencode.json`).
+- Решить, добавлять ли `.gitattributes` для переводов строк (см. «Известные баги» про `stylua --check` на Windows).
