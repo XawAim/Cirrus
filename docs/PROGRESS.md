@@ -10,8 +10,9 @@
 - 2026-12-22: созданы `stylua.toml`, `selene.toml`, `.luaurc`, `.gitignore`, `opencode.json`.
 - 2026-12-22: добавлены заглушки `src/server/Bootstrap.server.luau` и `src/client/Bootstrap.client.luau` — печатают приветствие в консоль, чтобы проверить синхронизацию Rojo.
 - 2026-12-22: проверено локально: `stylua --check src/` — без замечаний, `selene src/` — 0 ошибок, `rojo build -o build/Cirrus.rbxl` — успешно; состав сборки: `ReplicatedStorage.Shared` (Folder), `ServerScriptService.Server` (Folder) → `Bootstrap` (Script), `StarterPlayer.StarterPlayerScripts.Client` (Folder) → `Bootstrap` (LocalScript).
-- 2026-12-23: ветка `feat/setup` влита в `main`; создан приватный репозиторий GitHub https://github.com/XawAim/Cirrus, `main` запушена.
-- 2026-12-23: отправлено приглашение в соавторы пользователю `Drew1lovee` с правом записи (write). Из-за особенностей бесплатного аккаунта GitHub приглашение в приватный репозиторий не проходило (ошибка 422) — сработало только через временное открытие репозитория. Подробности в `docs/DECISIONS.md`.
+- 2026-12-23: создан репозиторий GitHub https://github.com/XawAim/Cirrus: сначала приватный, затем по просьбе тимлида переведён в публичный (приватный на бесплатном GitHub не принимал приглашение соавтора — ошибка 422).
+- 2026-12-23: отправлено приглашение в соавторы пользователю `Drew1lovee` с правом записи (write); приглашение в силе, ждёт принятия.
+- 2026-12-23: добавлены `LICENSE` (все права защищены, лицензия на использование не выдаётся) и `README.md` с предупреждением об авторских правах.
 - 2026-12-23: Studio MCP подключён (Studio запущена, но место не открыто: `Place is not open`).
 - 2026-12-23: создан `docs/STAGE1_PLAN.md` — план этапа 1 и варианты Server Authority простыми словами.
 
