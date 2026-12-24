@@ -1,8 +1,8 @@
 Текущий этап: 1 — Персонаж, камера, базовое движение, тест Server Authority. Этап 0 закрыт 2026-12-23: оба тимлида запустили проект из Git (Siph — задача 0.1, Drew1lovee — задача 0.3).
-Статус: можно брать задачи этапа 1 из `docs/TASKS.md` (1.1–1.6). Рекомендуемый порядок: 1.1 (CI) параллельно с 1.2 → 1.3 → 1.4 → 1.5 → 1.6. Перед стартом этапа 1 прочитать `docs/STAGE1_PLAN.md`.
+Статус: готовы 1.1 (CI), 1.3 (R15-персонаж), 1.4 (прототип Simulation) и 1.7 (принудительный FPP) — все в `main`. Остались задачи этапа 1: 1.5 (замеры под задержкой 100 и 200 мс, визуализатор Server Authority) и 1.6 (решение по Server Authority в `DECISIONS.md`). Перед стартом прочитать `docs/STAGE1_PLAN.md`.
 
 В работе (задача, кто взял, ветка):
-- Активных задач нет. Задача 1.3 готова в `feat/codex-r15-block-character`.
+- Активных задач нет. Свободные задачи: 0.2, 1.5, 1.6 — список в `docs/TASKS.md`.
 
 Сделано (дата, что):
 - 2026-12-22: создан локальный репозиторий Git (ветка `main`), рабочая ветка `feat/setup`.
@@ -27,6 +27,8 @@
 - 2026-12-23: добавлен `src/server/CharacterSetup.server.luau`: после загрузки внешности игрока сервер применяет классические блочные пропорции к R15 через `HumanoidDescription`.
 - 2026-12-23: задача 1.3 проверена в Studio Play: `Humanoid.RigType = R15`, `BodyTypeScale = 0`, `ProportionScale = 0`, `HeightScale = 1`; ошибок скрипта нет.
 - 2026-12-24: задача 1.7 закрыта — принудительный FPP: в `default.project.json` добавлено `StarterPlayer.CameraMode = LockFirstPerson`, создан `src/client/CameraController.client.luau` (возвращает `LockFirstPerson`, если `LocalPlayer.CameraMode` попытались сменить). Проверено в Studio (соло, Play): `CameraMode = LockFirstPerson`, после попытки выставить `Classic` и ожидания 0,2 с снова `LockFirstPerson`; камера `Custom` с целью `Humanoid`, голова скрыта, на скриншоте персонажа нет. `stylua --check src/`, `selene src/`, `rojo build` — чисто. Коммит `d66a8e9`.
+- 2026-12-25: в `main` влиты две готовые ветки, которые до этого жили отдельно: `feat/codex-r15-block-character` (задача 1.3, `CharacterSetup.server.luau`; коммит слияния `84d5786`) и `feat/siph-forced-fpp` (задача 1.7, `CameraController.client.luau` и `CameraMode = LockFirstPerson`; коммит слияния `53ab86a`). Конфликт в `docs/PROGRESS.md` решён вручную, обе записи сохранены. После слияния: `stylua --check src/` — чисто, `selene src/` — 0 ошибок, `rojo build -o build/Cirrus.rbxl` — успешно. Причина слияния: в основном плейсе уже был `CharacterSetup` из ветки 1.3, и подключение Rojo из старого `main` удалило бы его; синхронизация была прервана кнопкой Abort, скрипт сохранён.
+- 2026-12-25: **основной плейс — облачный «Циррус» (placeId `114617403043355`, universeId `10793311410`).** Rojo подключается к нему, `main` считается эталоном кода для этого плейса. Drew1lovee подключил плейс к `rojo serve` вручную 2026-12-25; со стороны сервера видны активные подключения Rojo. Повторно проверить Play через Studio MCP в этот момент не удалось: `list_roblox_studios` возвращал пустой список, хотя процессы Studio были запущены.
 
 Известные баги:
 - В Output при плейтесте предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (у Siph — три, у Drew1lovee — пять). Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
