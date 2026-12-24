@@ -26,6 +26,7 @@
 - 2026-12-23: в `AGENTS.md` (раздел 3) добавлено правило вызова Roblox Studio MCP: сначала `Roblox_Studio_list_roblox_studios()`, затем все инструменты с обязательным `studio_id`. Причина: ИИ-агенты постоянно вызывали `list_roblox_skills` без `studio_id` и получали `Invalid arguments / Missing key studio_id`.
 - 2026-12-23: добавлен `src/server/CharacterSetup.server.luau`: после загрузки внешности игрока сервер применяет классические блочные пропорции к R15 через `HumanoidDescription`.
 - 2026-12-23: задача 1.3 проверена в Studio Play: `Humanoid.RigType = R15`, `BodyTypeScale = 0`, `ProportionScale = 0`, `HeightScale = 1`; ошибок скрипта нет.
+- 2026-12-24: задача 1.7 закрыта — принудительный FPP: в `default.project.json` добавлено `StarterPlayer.CameraMode = LockFirstPerson`, создан `src/client/CameraController.client.luau` (возвращает `LockFirstPerson`, если `LocalPlayer.CameraMode` попытались сменить). Проверено в Studio (соло, Play): `CameraMode = LockFirstPerson`, после попытки выставить `Classic` и ожидания 0,2 с снова `LockFirstPerson`; камера `Custom` с целью `Humanoid`, голова скрыта, на скриншоте персонажа нет. `stylua --check src/`, `selene src/`, `rojo build` — чисто. Коммит `d66a8e9`.
 
 Известные баги:
 - В Output при плейтесте предупреждения `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (у Siph — три, у Drew1lovee — пять). Наши скрипты только печатают строки и этот ассет не грузят; причина не выяснена, на запуск не влияет. Проверить позже.
