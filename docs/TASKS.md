@@ -28,6 +28,7 @@
 | 1.5 | Замеры под задержкой 100 и 200 мс, визуализатор Server Authority (после 1.3 и 1.4) | `docs/STAGE1_PLAN.md` (заметки) | — | — | свободно |
 | 1.6 | Записать решение по Server Authority (да/нет) в `DECISIONS.md` (после 1.5) | `docs/DECISIONS.md` | — | — | свободно |
 | 1.7 | Принудительный вид от первого лица (FPP): `StarterPlayer.CameraMode = LockFirstPerson` в проекте и клиентский контроллер камеры, который не даёт переключиться в третий вид. **Сделано 2026-12-24 (Siph):** в `default.project.json` добавлен `StarterPlayer.CameraMode = LockFirstPerson`; `CameraController.client.luau` при смене `CameraMode` возвращает `LockFirstPerson`. **Проверено в Studio (соло, Play):** при старте `CameraMode = LockFirstPerson`, попытка выставить `Classic` через 0,2 с откатывается на `LockFirstPerson`; камера `Custom` с целью `Humanoid`, голова скрыта, на скриншоте персонажа нет. Коммит `d66a8e9` | `default.project.json`, `src/client/CameraController.client.luau` | Siph | `feat/siph-forced-fpp` | готово |
+| 2.0 | Импортировать 15 моделей оружия из `.blend` в основной плейс «Циррус» (`ReplicatedStorage.Assets.Weapons`). В работе (Drew1lovee): экспорт GLB с PNG-текстурами → загрузка через Open Cloud как Model → вставка, проверка масштаба/ориентации/анкоринга | облачный плейс `114617403043355` (не Git) | Drew1lovee | `feat/drew-weapons-import` | в работе |
 
 ## Правила, чтобы не столкнуться
 
