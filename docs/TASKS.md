@@ -29,6 +29,14 @@
 | 1.6 | Записать решение по Server Authority (да/нет) в `DECISIONS.md` (после 1.5) | `docs/DECISIONS.md` | — | — | свободно |
 | 1.7 | Принудительный вид от первого лица (FPP): `StarterPlayer.CameraMode = LockFirstPerson` в проекте и клиентский контроллер камеры, который не даёт переключиться в третий вид. **Сделано 2026-12-24 (Siph):** в `default.project.json` добавлен `StarterPlayer.CameraMode = LockFirstPerson`; `CameraController.client.luau` при смене `CameraMode` возвращает `LockFirstPerson`. **Проверено в Studio (соло, Play):** при старте `CameraMode = LockFirstPerson`, попытка выставить `Classic` через 0,2 с откатывается на `LockFirstPerson`; камера `Custom` с целью `Humanoid`, голова скрыта, на скриншоте персонажа нет. Коммит `d66a8e9` | `default.project.json`, `src/client/CameraController.client.luau` | Siph | `feat/siph-forced-fpp` | готово |
 
+| 1.8 | Фиксированный вертикальный FOV 80–120, настройка на ПК | `src/client/FixedFov.client.luau` | Siph | `feat/siph-fixed-fov` | в работе |
+
+## Движение после 1.6 (схема «Без названия»)
+
+- 1.9 — свободно: ходьба, спринты, инерция, прыжок.
+- 1.10 — свободно: стойки, столкновения, слайд и отмена, нырок.
+- 1.11 — свободно: тестовая M4A1, позы, прицеливание, покачивание и задержка выстрела.
+
 ## Правила, чтобы не столкнуться
 
 - Один пункт = один исполнитель. Хочешь помочь — возьми другой пункт.
