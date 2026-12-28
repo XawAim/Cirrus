@@ -11,6 +11,14 @@ local function applyClassicR15Description(character: Model)
 	end
 
 	local description = humanoid:GetAppliedDescription()
+	-- Нулевой ID возвращает стандартные блочные части вместо пакета игрока.
+	-- R15 сохраняет отдельные суставы локтей и коленей.
+	description.Head = 0
+	description.Torso = 0
+	description.LeftArm = 0
+	description.RightArm = 0
+	description.LeftLeg = 0
+	description.RightLeg = 0
 	description.BodyTypeScale = 0
 	description.ProportionScale = 0
 
