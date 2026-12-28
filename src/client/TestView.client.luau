@@ -3,27 +3,20 @@ local storage = game:GetService("ReplicatedStorage")
 local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
 local cfg = require(storage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("TestWeapon"))
-local template = storage:FindFirstChild(cfg.Model)
-local model = if template and template:IsA("Model") then template:Clone() else Instance.new("Model")
-model.Name = "TestView"
-if not model:FindFirstChildWhichIsA("BasePart", true) then
-	-- Техническая планка с мушкой для проверки прицела до импорта FBX.
-	local function marker(size: Vector3, pos: Vector3, color: Color3)
-		local p = Instance.new("Part")
-		p.Size = size
-		p.Position = pos
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.Parent = model
+local template: Instance = storage
+for _, name in cfg.ModelPath do
+	local child = template:WaitForChild(name, 10)
+	if not child then
+		warn(`[Cirrus] M4A1: нет {name} в {template:GetFullName()}`)
+		return
 	end
-	local dark = Color3.fromRGB(40, 45, 49)
-	marker(Vector3.new(0.22, 0.27, 1.6), Vector3.new(0, -0.24, -0.35), dark)
-	marker(Vector3.new(0.035, 0.115, 0.04), Vector3.new(0, -0.06, -1.1), Color3.fromRGB(255, 153, 55))
-	for _, x in { -1, 1 } do
-		marker(Vector3.new(0.025, 0.09, 0.06), Vector3.new(x * 0.05, -0.06, 0), dark)
-	end
-	model.WorldPivot = CFrame.identity
+	template = child
 end
+assert(template:IsA("Model"), "M4A1_Mike4 должна быть моделью")
+local model = template:Clone()
+model.Name = "M4A1_Viewmodel"
+local scale = cfg.Length / model:GetExtentsSize().X
+model:ScaleTo(model:GetScale() * scale)
 for _, part in model:GetDescendants() do
 	if part:IsA("BasePart") then
 		part.Anchored = true
@@ -33,10 +26,10 @@ for _, part in model:GetDescendants() do
 		part.CastShadow = false
 	end
 end
-local sight = model:FindFirstChild("Sight", true)
-local align = if sight and sight:IsA("Attachment")
-	then sight.WorldCFrame:ToObjectSpace(model:GetPivot())
-	else CFrame.identity
+-- В импорте ствол направлен по локальной -X, камера смотрит вдоль -Z.
+local sight = cfg.Sight * scale
+local align = CFrame.lookAt(sight, sight - Vector3.xAxis):Inverse()
+local pose = cfg.Hip
 local ads, phase, kick, last = 0, 0, 0, 0
 run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	local camera = workspace.CurrentCamera
@@ -61,7 +54,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local speed = math.min((c:GetAttribute("Momentum") or Vector3.zero).Magnitude / 14, 2)
 	phase += dt * (2 + speed * 6)
 	local sway = cfg.Sway * (0.16 + speed) * (1 - ads * 0.93)
-	local hip = CFrame.new(0.45, -0.35, -0.95)
+	local hip = cfg.Hip
 	if state == "TacSprint" then
 		hip *= CFrame.Angles(0.82, 0, 0.25)
 	elseif state == "Sprint" then
@@ -69,7 +62,8 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	elseif state == "Dive" then
 		hip *= CFrame.Angles(-0.45, 0, 0.42)
 	end
-	local offset = hip:Lerp(CFrame.new(0, 0, -0.72), ads)
+	pose = pose:Lerp(hip, 1 - math.exp(-15 * dt))
+	local offset = pose:Lerp(cfg.ADS, ads * ads * (3 - 2 * ads))
 	model:PivotTo(
 		camera.CFrame
 			* offset
