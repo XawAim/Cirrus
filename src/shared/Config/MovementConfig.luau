@@ -23,8 +23,9 @@ local MovementConfig = {
 	StandAfterSlide = true,
 	CancelBoost = 1.03,
 	BoostTime = 0.5,
-	DiveSpeed = 27,
-	DiveUp = 38,
+	DiveSpeed = 30,
+	DiveUp = 17,
+	DiveGravity = 60,
 
 	-- Скорости в «студах» в секунду (1 студ ≈ 28 см).
 	Speeds = {

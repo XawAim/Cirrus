@@ -180,14 +180,30 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local momentum = character:GetAttribute("Momentum") or flat
 	if stance == "Slide" then
-		momentum = direction * (cfg.SlideStart + (cfg.SlideEnd - cfg.SlideStart) * timer / cfg.SlideDuration)
+		-- Плавный набор скорости из текущего бега, затем плавное торможение.
+		local entry = if old == "Slide" then character:GetAttribute("SlideEntry") or cfg.SlideStart else flat.Magnitude
+		if old ~= "Slide" then
+			character:SetAttribute("SlideEntry", entry)
+		end
+		local progress = math.clamp(timer / cfg.SlideDuration, 0, 1)
+		local ramp = math.min(1, progress * 8)
+		local ease = progress ^ 2 * (3 - 2 * progress)
+		momentum = direction * (entry + (cfg.SlideStart - entry) * ramp + (cfg.SlideEnd - cfg.SlideStart) * ease)
 	elseif stance == "Dive" then
 		momentum = direction * cfg.DiveSpeed
+		velocity += Vector3.yAxis * ((workspace.Gravity - cfg.DiveGravity) * dt)
 	elseif grounded then
 		local desired = move * speed
-		local delta = desired - flat
+		-- Торможение Humanoid не должно заново сбрасывать разгон на каждом шаге.
+		local delta = desired - momentum
 		local limit = (if moving then cfg.Acceleration else cfg.Brake) * dt
-		momentum = if delta.Magnitude > limit then flat + delta.Unit * limit else desired
+		momentum = if delta.Magnitude > limit then momentum + delta.Unit * limit else desired
+		if old == "Slide" and stance == "TacSprint" then
+			momentum = desired
+		end
+		if old == "Slide" and stance == "Prone" then
+			momentum = Vector3.zero
+		end
 		if buffer > 0 and recovery <= 1e-6 then
 			airborne = true
 			buffer = 0
@@ -209,7 +225,10 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	character:SetAttribute("LeapBuffer", buffer)
 	character:SetAttribute("JumpActive", airborne)
-	humanoid.WalkSpeed = if stance == "Dive" or stance == "Slide" then 0 else momentum.Magnitude
+	if stance == "Slide" or stance == "Dive" then
+		humanoid:Move(direction, false)
+	end
+	humanoid.WalkSpeed = momentum.Magnitude
 	root.AssemblyLinearVelocity = momentum + Vector3.yAxis * velocity.Y
 	character:SetAttribute("Momentum", momentum)
 	character:SetAttribute("JumpRecovery", recovery)
