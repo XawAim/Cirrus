@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local InputConfig = require(script.Parent.Config.InputConfig)
 local MovementConfig = require(script.Parent.Config.MovementConfig)
+local Posture = require(script.Parent.Posture)
 
 local Simulation = {}
 local isBound = false
@@ -62,7 +63,26 @@ local function stepPlayer(player: Player, dt: number)
 	local crouch = pressed(character, context, "Crouch")
 	local jump = pressed(character, context, "Leap")
 	local moving = move.Magnitude > 0.05
-	if grounded then
+	local prone = pressed(character, context, "Prone")
+	local old = stance
+	local boost = math.max(0, (character:GetAttribute("Boost") or 0) - dt)
+	local timer = (character:GetAttribute("MoveTime") or 0) + dt
+	local direction = character:GetAttribute("LockedDir") or Vector3.zero
+	if stance == "Slide" then
+		if prone then
+			stance = "Prone"
+		elseif crouch then
+			stance = if moving then "TacSprint" else "Walk"
+			tac = cfg.TacDuration
+			boost = cfg.BoostTime
+		elseif timer >= cfg.SlideDuration then
+			stance = if cfg.StandAfterSlide then "Walk" else "Crouch"
+		end
+	elseif stance == "Dive" then
+		if grounded and timer > 0.12 then
+			stance = "Prone"
+		end
+	elseif grounded then
 		if not moving and (stance == "Sprint" or stance == "TacSprint") then
 			stance = "Walk"
 		end
@@ -72,10 +92,42 @@ local function stepPlayer(player: Player, dt: number)
 				elseif stance == "TacSprint" then stance
 				else "Sprint"
 		end
-		if crouch then
+		local running = stance == "Sprint" or stance == "TacSprint"
+		local look = player:GetCameraState().CFrame.LookVector * Vector3.new(1, 0, 1)
+		local forward = if look.Magnitude > 0.001 then look.Unit else root.CFrame.LookVector
+		local dot = forward:Dot(move)
+		if prone and running and moving then
+			stance = "Dive"
+			direction = move.Unit
+			velocity = Vector3.yAxis * cfg.DiveUp
+			character:SetAttribute(
+				"Landing",
+				if dot < -0.65
+					then "Back"
+					elseif dot > 0.65 then "Front"
+					elseif forward:Cross(move).Y > 0 then "Left"
+					else "Right"
+			)
+		elseif prone then
+			stance = if stance == "Prone" then "Walk" else "Prone"
+		elseif crouch and running and dot >= 0.68 and flat:Dot(forward) > 1 then
+			stance = "Slide"
+			direction = move.Unit
+			tac = cfg.TacDuration
+		elseif crouch then
 			stance = if stance == "Crouch" then "Walk" else "Crouch"
 		end
 	end
+	stance = Posture.apply(character, humanoid, root, old, stance)
+	if stance ~= old then
+		timer = 0
+	end
+	if stance ~= "Dive" and (stance ~= "Prone" or (moving and timer > 0.18)) then
+		character:SetAttribute("Landing", "Front")
+	end
+	character:SetAttribute("MoveTime", math.min(1, timer))
+	character:SetAttribute("LockedDir", direction)
+	character:SetAttribute("Boost", boost)
 	if stance == "TacSprint" then
 		tac = math.max(0, tac - dt)
 		if tac == 0 then
@@ -86,16 +138,20 @@ local function stepPlayer(player: Player, dt: number)
 	if rest >= cfg.RestTime then
 		tac = cfg.TacDuration
 	end
-	local speed = cfg.Speeds[stance]
+	local speed = (cfg.Speeds[stance] or 0) * (if stance == "TacSprint" and boost > 0 then cfg.CancelBoost else 1)
 	local recovery = character:GetAttribute("JumpRecovery") or 0
 	local momentum = character:GetAttribute("Momentum") or flat
-	if grounded then
+	if stance == "Slide" then
+		momentum = direction * (cfg.SlideStart + (cfg.SlideEnd - cfg.SlideStart) * timer / cfg.SlideDuration)
+	elseif stance == "Dive" then
+		momentum = direction * cfg.DiveSpeed
+	elseif grounded then
 		local desired = move * speed
 		local delta = desired - flat
 		local limit = (if moving then cfg.Acceleration else cfg.Brake) * dt
 		momentum = if delta.Magnitude > limit then flat + delta.Unit * limit else desired
 		recovery = math.max(0, recovery - dt)
-		if jump and stance ~= "Crouch" then
+		if jump and stance ~= "Crouch" and stance ~= "Prone" and old ~= "Slide" then
 			local factor = if recovery > 0 then cfg.RepeatPenalty else 1
 			momentum *= factor
 			velocity = Vector3.yAxis
@@ -109,7 +165,7 @@ local function stepPlayer(player: Player, dt: number)
 			momentum = momentum.Unit * cap
 		end
 	end
-	humanoid.WalkSpeed = momentum.Magnitude
+	humanoid.WalkSpeed = if stance == "Dive" or stance == "Slide" then 0 else momentum.Magnitude
 	root.AssemblyLinearVelocity = momentum + Vector3.yAxis * velocity.Y
 	character:SetAttribute("Momentum", momentum)
 	character:SetAttribute("JumpRecovery", recovery)

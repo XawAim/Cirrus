@@ -15,6 +15,14 @@ local MovementConfig = {
 	JumpBonus = 8,
 	JumpRecovery = 0.45,
 	RepeatPenalty = 0.8,
+	SlideDuration = 0.8,
+	SlideStart = 31,
+	SlideEnd = 10,
+	StandAfterSlide = true,
+	CancelBoost = 1.03,
+	BoostTime = 0.5,
+	DiveSpeed = 27,
+	DiveUp = 38,
 
 	-- Скорости в «студах» в секунду (1 студ ≈ 28 см).
 	Speeds = {
@@ -22,6 +30,7 @@ local MovementConfig = {
 		Sprint = 21,
 		TacSprint = 26,
 		Crouch = 8,
+		Prone = 4,
 	} :: { [string]: number },
 }
 
