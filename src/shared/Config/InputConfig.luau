@@ -10,6 +10,8 @@ local InputConfig = {
 	Actions = {
 		Leap = { Enum.KeyCode.Space },
 		Prone = { Enum.KeyCode.X },
+		Aim = { Enum.KeyCode.MouseRightButton },
+		Fire = { Enum.KeyCode.MouseLeftButton },
 		Sprint = { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 },
 		Crouch = { Enum.KeyCode.C, Enum.KeyCode.ButtonB },
 	} :: { [string]: { Enum.KeyCode } },

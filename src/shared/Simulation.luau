@@ -4,7 +4,7 @@
 -- расчёт движения к RunService:BindToSimulation(). Клиент предсказывает
 -- движение сам, сервер считает его главным и при ошибке откатывает клиента.
 --
--- Что умеет прототип: бег (Walk), спринт (Sprint) и присед (Crouch).
+-- Стойки, инерция, особые движения и тестовый выстрел без урона.
 -- Ввод читается из InputAction, состояние хранится в атрибуте персонажа.
 
 local Players = game:GetService("Players")
@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local InputConfig = require(script.Parent.Config.InputConfig)
 local MovementConfig = require(script.Parent.Config.MovementConfig)
 local Posture = require(script.Parent.Posture)
+local weapon = require(script.Parent.Config.TestWeapon)
 
 local Simulation = {}
 local isBound = false
@@ -43,7 +44,7 @@ local function stepPlayer(player: Player, dt: number)
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local context = player:FindFirstChild(InputConfig.ContextName)
-	if not humanoid or not context then
+	if not humanoid or humanoid.Health <= 0 or not context then
 		return
 	end
 
@@ -65,6 +66,15 @@ local function stepPlayer(player: Player, dt: number)
 	local moving = move.Magnitude > 0.05
 	local prone = pressed(character, context, "Prone")
 	local old = stance
+	local aim = isActionPressed(context, "Aim") and stance ~= "Dive"
+	local fire = isActionPressed(context, "Fire") and stance ~= "Dive"
+	local cooldown = math.max(0, (character:GetAttribute("FireDelay") or 0) - dt)
+	local pending = character:GetAttribute("QueuedShot") == true
+	if (aim or fire) and (stance == "Sprint" or stance == "TacSprint") then
+		cooldown = math.max(cooldown, if stance == "Sprint" then weapon.SprintDelay else weapon.TacDelay)
+		pending = fire
+		stance = "Walk"
+	end
 	local boost = math.max(0, (character:GetAttribute("Boost") or 0) - dt)
 	local timer = (character:GetAttribute("MoveTime") or 0) + dt
 	local direction = character:GetAttribute("LockedDir") or Vector3.zero
@@ -86,7 +96,7 @@ local function stepPlayer(player: Player, dt: number)
 		if not moving and (stance == "Sprint" or stance == "TacSprint") then
 			stance = "Walk"
 		end
-		if sprint and moving then
+		if sprint and moving and not (aim or fire or pending) then
 			stance = if stance == "Sprint" and tac > 0
 				then "TacSprint"
 				elseif stance == "TacSprint" then stance
@@ -119,13 +129,26 @@ local function stepPlayer(player: Player, dt: number)
 		end
 	end
 	stance = Posture.apply(character, humanoid, root, old, stance)
+	if stance == "Dive" then
+		aim = false
+		fire = false
+		pending = false
+	end
+	if (fire or pending) and cooldown <= 0 then
+		character:SetAttribute("TestShots", (character:GetAttribute("TestShots") or 0) + 1)
+		cooldown = weapon.Interval
+		pending = false
+	end
+	character:SetAttribute("Aiming", aim)
+	character:SetAttribute("FireDelay", cooldown)
+	character:SetAttribute("QueuedShot", pending)
 	if stance ~= old then
 		timer = 0
 	end
 	if stance ~= "Dive" and (stance ~= "Prone" or (moving and timer > 0.18)) then
 		character:SetAttribute("Landing", "Front")
 	end
-	character:SetAttribute("MoveTime", math.min(1, timer))
+	character:SetAttribute("MoveTime", math.min(math.max(1, cfg.SlideDuration), timer))
 	character:SetAttribute("LockedDir", direction)
 	character:SetAttribute("Boost", boost)
 	if stance == "TacSprint" then
@@ -139,6 +162,9 @@ local function stepPlayer(player: Player, dt: number)
 		tac = cfg.TacDuration
 	end
 	local speed = (cfg.Speeds[stance] or 0) * (if stance == "TacSprint" and boost > 0 then cfg.CancelBoost else 1)
+	if aim then
+		speed *= weapon.AimSpeed
+	end
 	local recovery = character:GetAttribute("JumpRecovery") or 0
 	local momentum = character:GetAttribute("Momentum") or flat
 	if stance == "Slide" then
