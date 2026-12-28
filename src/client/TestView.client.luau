@@ -38,7 +38,7 @@ local align = if sight and sight:IsA("Attachment")
 	then sight.WorldCFrame:ToObjectSpace(model:GetPivot())
 	else CFrame.identity
 local ads, phase, kick, last = 0, 0, 0, 0
-run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 1, function(dt)
+run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	local camera = workspace.CurrentCamera
 	local c = player.Character
 	local h = c and c:FindFirstChildOfClass("Humanoid")

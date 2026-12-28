@@ -59,7 +59,8 @@ local function stepPlayer(player: Player, dt: number)
 	local move = humanoid.MoveDirection
 	local velocity = root.AssemblyLinearVelocity
 	local flat = velocity * Vector3.new(1, 0, 1)
-	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and velocity.Y < 3
+	-- На спуске FloorMaterial уже видит пол, пока персонаж ещё летит.
+	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and math.abs(velocity.Y) < 3
 	local sprint = pressed(character, context, "Sprint")
 	local crouch = pressed(character, context, "Crouch")
 	local jump = pressed(character, context, "Leap")
@@ -165,7 +166,18 @@ local function stepPlayer(player: Player, dt: number)
 	if aim then
 		speed *= weapon.AimSpeed
 	end
-	local recovery = character:GetAttribute("JumpRecovery") or 0
+	local recovery = math.max(0, (character:GetAttribute("JumpRecovery") or 0) - dt)
+	local airborne = character:GetAttribute("JumpActive") == true
+	local buffer = math.max(0, (character:GetAttribute("LeapBuffer") or 0) - dt)
+	if airborne and grounded then
+		airborne = false
+		recovery = cfg.JumpRecovery
+	end
+	if stance == "Crouch" or stance == "Prone" or stance == "Dive" or stance == "Slide" or old == "Slide" then
+		buffer = 0
+	elseif jump then
+		buffer = cfg.JumpBuffer
+	end
 	local momentum = character:GetAttribute("Momentum") or flat
 	if stance == "Slide" then
 		momentum = direction * (cfg.SlideStart + (cfg.SlideEnd - cfg.SlideStart) * timer / cfg.SlideDuration)
@@ -176,13 +188,12 @@ local function stepPlayer(player: Player, dt: number)
 		local delta = desired - flat
 		local limit = (if moving then cfg.Acceleration else cfg.Brake) * dt
 		momentum = if delta.Magnitude > limit then flat + delta.Unit * limit else desired
-		recovery = math.max(0, recovery - dt)
-		if jump and stance ~= "Crouch" and stance ~= "Prone" and old ~= "Slide" then
-			local factor = if recovery > 0 then cfg.RepeatPenalty else 1
-			momentum *= factor
-			velocity = Vector3.yAxis
-				* ((cfg.JumpSpeed + cfg.JumpBonus * math.min(1, flat.Magnitude / cfg.Speeds.TacSprint)) * factor)
-			recovery = cfg.JumpRecovery
+		if buffer > 0 and recovery <= 1e-6 then
+			airborne = true
+			buffer = 0
+			-- Поправка на интегрирование физики в течение первого шага.
+			local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
+			velocity = Vector3.yAxis * (4 * cfg.JumpHeight / cfg.JumpTime - gravity * dt)
 		end
 	else
 		local cap = math.max(3, momentum.Magnitude)
@@ -191,6 +202,13 @@ local function stepPlayer(player: Player, dt: number)
 			momentum = momentum.Unit * cap
 		end
 	end
+	-- Меняем ускорение только в обычном прыжке, не трогаем общую гравитацию и нырок.
+	if airborne then
+		local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
+		velocity += Vector3.yAxis * ((workspace.Gravity - gravity) * dt)
+	end
+	character:SetAttribute("LeapBuffer", buffer)
+	character:SetAttribute("JumpActive", airborne)
 	humanoid.WalkSpeed = if stance == "Dive" or stance == "Slide" then 0 else momentum.Magnitude
 	root.AssemblyLinearVelocity = momentum + Vector3.yAxis * velocity.Y
 	character:SetAttribute("Momentum", momentum)

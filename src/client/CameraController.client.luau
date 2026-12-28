@@ -4,6 +4,10 @@
 -- если другой скрипт попытается переключить камеру.
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local config = require(
+	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MovementConfig")
+)
 
 local localPlayer = Players.LocalPlayer
 
@@ -15,3 +19,51 @@ end
 
 lockFirstPerson()
 localPlayer:GetPropertyChangedSignal("CameraMode"):Connect(lockFirstPerson)
+
+-- После штатной камеры, перед отрисовкой оружия. Высоту считаем от пола,
+-- чтобы анимация головы и поворот тела на спину не сдвигали линию взгляда.
+local previous: Model? = nil
+local lastStance = ""
+local startY, lastY, elapsed = 0, 0, 0
+local ground = RaycastParams.new()
+ground.RespectCanCollide = true
+RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local c = localPlayer.Character
+	local camera = workspace.CurrentCamera
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if
+		not camera
+		or not c
+		or not root
+		or not root:IsA("BasePart")
+		or not h
+		or h.Health <= 0
+		or camera.CameraSubject ~= h
+	then
+		return
+	end
+	local state = c:GetAttribute("MovementStance") or "Walk"
+	local mode = if state == "Prone" then "low" elseif state == "Crouch" or state == "Slide" then "mid" else "up"
+	local base = camera.CFrame.Position.Y
+	if previous ~= c then
+		previous = c
+		ground.FilterDescendantsInstances = { c }
+		lastY = base
+		lastStance = "up"
+		elapsed = config.StanceTime
+	end
+	if mode ~= lastStance then
+		startY, elapsed, lastStance = lastY, 0, mode
+	end
+	local target = base
+	if mode == "low" then
+		local hit = workspace:Raycast(root.Position, -Vector3.yAxis * 2.25, ground)
+		local floor = if hit then hit.Position.Y else root.Position.Y - root.Size.Y / 2 - h.HipHeight
+		target = floor + config.ProneEyes
+	end
+	elapsed = math.min(config.StanceTime, elapsed + dt)
+	local t = elapsed / config.StanceTime
+	lastY = startY + (target - startY) * t * t * (3 - 2 * t)
+	camera.CFrame += Vector3.yAxis * (lastY - base)
+end)
