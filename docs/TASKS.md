@@ -26,13 +26,13 @@
 | 1.3 | Включить `Workspace.AuthorityMode = Server` в Studio, забег со стандартным персонажем (1.2 пропущена, сравнение не делаем) | `src/server/CharacterSetup.server.luau` | Codex | `feat/codex-r15-block-character` | готово |
 | 1.4 | Прототип общего модуля `Simulation`: бег, спринт, присед; ввод через `InputAction`, состояние через атрибуты. **Сделано 2026-12-23 (Siph):** `Simulation.luau` (общий модуль, `BindToSimulation`), `InputSetup.luau`, конфиги `InputConfig` и `MovementConfig`, серверный и клиентский запуск. Тестовый бейсплейт и `AuthorityMode = Server` — в `default.project.json`. **Проверено в Studio (соло, Play):** ошибок в консоли нет; Shift → `MovementStance=Sprint`, скорость 24 на клиенте и сервере; C → `Crouch`, 8; оба зажаты → `Crouch`; отпустил → `Walk`, 16. Два клиента и задержка — в задаче 1.5 | `src/shared/`, `src/server/`, `src/client/`, `default.project.json` | Siph | `feat/siph-simulation-prototype` | готово |
 | 1.5 | Замеры 100 и 200 мс в Play; нужен повтор с двумя игроками и визуализатором | `docs/STAGE1_PLAN.md` | Siph | `feat/siph-fixed-fov` | на проверке |
-| 1.6 | Решение для прототипа по итогам первых замеров | `docs/DECISIONS.md` | Siph | `feat/siph-fixed-fov` | в работе |
+| 1.6 | Server Authority для прототипа, повтор 1.5 до слияния | `docs/DECISIONS.md` | Siph | `feat/siph-fixed-fov` | готово |
 | 1.7 | Принудительный вид от первого лица (FPP): `StarterPlayer.CameraMode = LockFirstPerson` в проекте и клиентский контроллер камеры, который не даёт переключиться в третий вид. **Сделано 2026-12-24 (Siph):** в `default.project.json` добавлен `StarterPlayer.CameraMode = LockFirstPerson`; `CameraController.client.luau` при смене `CameraMode` возвращает `LockFirstPerson`. **Проверено в Studio (соло, Play):** при старте `CameraMode = LockFirstPerson`, попытка выставить `Classic` через 0,2 с откатывается на `LockFirstPerson`; камера `Custom` с целью `Humanoid`, голова скрыта, на скриншоте персонажа нет. Коммит `d66a8e9` | `default.project.json`, `src/client/CameraController.client.luau` | Siph | `feat/siph-forced-fpp` | готово |
 | 1.8 | Фиксированный вертикальный FOV 80–120, настройка на ПК `1f6a5d9` | `src/client/FixedFov.client.luau` | Siph | `feat/siph-fixed-fov` | готово |
 
 ## Движение после 1.6 (схема «Без названия»)
 
-- 1.9 — свободно: ходьба, спринты, инерция, прыжок.
+- 1.9 — в работе: Siph, `feat/siph-fixed-fov`, `src/shared/`, ходьба, спринты, инерция, прыжок.
 - 1.10 — свободно: стойки, столкновения, слайд и отмена, нырок.
 - 1.11 — свободно: тестовая M4A1, позы, прицеливание, покачивание и задержка выстрела.
 
