@@ -1,5 +1,6 @@
 --!strict
 local Posture = {}
+local cfg = require(script.Parent.Config.MovementConfig)
 
 local function height(s: string): number
 	if s == "Prone" or s == "Dive" then
@@ -11,19 +12,32 @@ local function height(s: string): number
 	return 2
 end
 
-function Posture.apply(c: Model, h: Humanoid, root: BasePart, old: string, new: string): string
+function Posture.apply(c: Model, h: Humanoid, root: BasePart, old: string, new: string, dt: number): string
 	local hip = height(new)
 	if hip > height(old) then
 		local params = RaycastParams.new()
 		params.FilterDescendantsInstances = { c }
 		params.RespectCanCollide = true
 		local top = if hip == 2 then 5.1 else 3.25
-		local bottom = root.Position - Vector3.yAxis * (height(old) + 0.8)
+		local bottom = root.Position - Vector3.yAxis * (h.HipHeight + 0.8)
 		if workspace:Blockcast(CFrame.new(bottom), Vector3.new(1.9, 0.2, 1), Vector3.yAxis * (top - 0.2), params) then
-			return if height(old) < 1 then "Prone" else "Crouch"
+			new = if height(old) < 1 then "Prone" else "Crouch"
+			hip = height(new)
 		end
 	end
-	if h.HipHeight ~= hip then
+	-- Не роняем корень на целый студ за один кадр при подкате.
+	local sliding = new == "Slide" or (old == "Slide" and hip == 2)
+	if sliding then
+		c:SetAttribute("SlideTransition", true)
+	end
+	if c:GetAttribute("SlideTransition") then
+		if hip >= 1 and math.abs(h.HipHeight - hip) > dt / cfg.SlideHipTime then
+			hip = h.HipHeight + math.sign(hip - h.HipHeight) * dt / cfg.SlideHipTime
+		else
+			c:SetAttribute("SlideTransition", false)
+		end
+	end
+	if math.abs(h.HipHeight - hip) > 1e-5 then
 		h.HipHeight = hip
 	end
 	for _, name in { "Head", "UpperTorso", "LowerTorso" } do

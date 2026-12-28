@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local InputConfig = require(script.Parent.Config.InputConfig)
 local MovementConfig = require(script.Parent.Config.MovementConfig)
 local Posture = require(script.Parent.Posture)
+local JumpState = require(script.Parent.JumpState)
 local weapon = require(script.Parent.Config.TestWeapon)
 
 local Simulation = {}
@@ -67,6 +68,9 @@ local function stepPlayer(player: Player, dt: number)
 	local moving = move.Magnitude > 0.05
 	local prone = pressed(character, context, "Prone")
 	local old = stance
+	local idle = if moving then 0 else math.min(cfg.SprintGrace, (character:GetAttribute("IdleTime") or 0) + dt)
+	character:SetAttribute("IdleTime", idle)
+	local slideJump = false
 	local aim = isActionPressed(context, "Aim") and stance ~= "Dive"
 	local fire = isActionPressed(context, "Fire") and stance ~= "Dive"
 	local cooldown = math.max(0, (character:GetAttribute("FireDelay") or 0) - dt)
@@ -80,21 +84,29 @@ local function stepPlayer(player: Player, dt: number)
 	local timer = (character:GetAttribute("MoveTime") or 0) + dt
 	local direction = character:GetAttribute("LockedDir") or Vector3.zero
 	if stance == "Slide" then
+		local resume = if moving and not (aim or fire or pending)
+			then character:GetAttribute("BeforeSlide") or "Sprint"
+			else "Walk"
+		local supported = humanoid.FloorMaterial ~= Enum.Material.Air
 		if prone then
 			stance = "Prone"
-		elseif crouch then
-			stance = if moving then "TacSprint" else "Walk"
+		elseif jump and supported and (character:GetAttribute("JumpChain") or 0) < cfg.JumpChainLimit then
+			stance = resume
+			slideJump = true
+			grounded = true
+		elseif crouch and timer + 1e-6 >= cfg.CancelAfter then
+			stance = if resume ~= "Walk" then "TacSprint" else "Walk"
 			tac = cfg.TacDuration
 			boost = cfg.BoostTime
 		elseif timer >= cfg.SlideDuration then
-			stance = if cfg.StandAfterSlide then "Walk" else "Crouch"
+			stance = if cfg.StandAfterSlide then resume else "Crouch"
 		end
 	elseif stance == "Dive" then
 		if grounded and timer > 0.12 then
 			stance = "Prone"
 		end
 	elseif grounded then
-		if not moving and (stance == "Sprint" or stance == "TacSprint") then
+		if idle >= cfg.SprintGrace and (stance == "Sprint" or stance == "TacSprint") then
 			stance = "Walk"
 		end
 		if sprint and moving and not (aim or fire or pending) then
@@ -122,6 +134,8 @@ local function stepPlayer(player: Player, dt: number)
 		elseif prone then
 			stance = if stance == "Prone" then "Walk" else "Prone"
 		elseif crouch and running and dot >= 0.68 and flat:Dot(forward) > 1 then
+			character:SetAttribute("BeforeSlide", stance)
+			boost = 0
 			stance = "Slide"
 			direction = move.Unit
 			tac = cfg.TacDuration
@@ -129,7 +143,7 @@ local function stepPlayer(player: Player, dt: number)
 			stance = if stance == "Crouch" then "Walk" else "Crouch"
 		end
 	end
-	stance = Posture.apply(character, humanoid, root, old, stance)
+	stance = Posture.apply(character, humanoid, root, old, stance, dt)
 	if stance == "Dive" then
 		aim = false
 		fire = false
@@ -166,18 +180,8 @@ local function stepPlayer(player: Player, dt: number)
 	if aim then
 		speed *= weapon.AimSpeed
 	end
-	local recovery = math.max(0, (character:GetAttribute("JumpRecovery") or 0) - dt)
-	local airborne = character:GetAttribute("JumpActive") == true
-	local buffer = math.max(0, (character:GetAttribute("LeapBuffer") or 0) - dt)
-	if airborne and grounded then
-		airborne = false
-		recovery = cfg.JumpRecovery
-	end
-	if stance == "Crouch" or stance == "Prone" or stance == "Dive" or stance == "Slide" or old == "Slide" then
-		buffer = 0
-	elseif jump then
-		buffer = cfg.JumpBuffer
-	end
+	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
+	local launch, airborne = JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
 	local momentum = character:GetAttribute("Momentum") or flat
 	if stance == "Slide" then
 		-- Плавный набор скорости из текущего бега, затем плавное торможение.
@@ -195,21 +199,26 @@ local function stepPlayer(player: Player, dt: number)
 	elseif grounded then
 		local desired = move * speed
 		-- Торможение Humanoid не должно заново сбрасывать разгон на каждом шаге.
-		local delta = desired - momentum
-		local limit = (if moving then cfg.Acceleration else cfg.Brake) * dt
-		momentum = if delta.Magnitude > limit then momentum + delta.Unit * limit else desired
-		if old == "Slide" and stance == "TacSprint" then
+		-- Меняем направление отдельно от скорости, иначе A → D тормозит до нуля.
+		local magnitude = momentum.Magnitude
+		if moving then
+			momentum = move.Unit
+				* (magnitude + math.clamp(desired.Magnitude - magnitude, -cfg.Brake * dt, cfg.Acceleration * dt))
+		elseif magnitude > 0 then
+			momentum *= math.max(0, 1 - cfg.Brake * dt / magnitude)
+		end
+		if slideJump and launch then
+			momentum = direction * math.min(cfg.SlideStart, flat.Magnitude)
+		elseif old == "Slide" and stance == "TacSprint" and boost > 0 then
 			momentum = desired
 		end
 		if old == "Slide" and stance == "Prone" then
 			momentum = Vector3.zero
 		end
-		if buffer > 0 and recovery <= 1e-6 then
-			airborne = true
-			buffer = 0
+		if launch then
 			-- Поправка на интегрирование физики в течение первого шага.
 			local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
-			velocity = Vector3.yAxis * (4 * cfg.JumpHeight / cfg.JumpTime - gravity * dt)
+			velocity = Vector3.yAxis * (4 * cfg.JumpHeight / cfg.JumpTime - gravity * dt * 0.35)
 		end
 	else
 		local cap = math.max(3, momentum.Magnitude)
@@ -223,15 +232,12 @@ local function stepPlayer(player: Player, dt: number)
 		local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
 		velocity += Vector3.yAxis * ((workspace.Gravity - gravity) * dt)
 	end
-	character:SetAttribute("LeapBuffer", buffer)
-	character:SetAttribute("JumpActive", airborne)
 	if stance == "Slide" or stance == "Dive" then
 		humanoid:Move(direction, false)
 	end
 	humanoid.WalkSpeed = momentum.Magnitude
 	root.AssemblyLinearVelocity = momentum + Vector3.yAxis * velocity.Y
 	character:SetAttribute("Momentum", momentum)
-	character:SetAttribute("JumpRecovery", recovery)
 	character:SetAttribute(cfg.StanceAttribute, stance)
 	character:SetAttribute("TacLeft", tac)
 	character:SetAttribute("Rest", rest)
