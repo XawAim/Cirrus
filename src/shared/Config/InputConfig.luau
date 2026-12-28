@@ -8,6 +8,7 @@ local InputConfig = {
 
 	-- Действия и их привязки по умолчанию: клавиатура + геймпад.
 	Actions = {
+		Leap = { Enum.KeyCode.Space },
 		Sprint = { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 },
 		Crouch = { Enum.KeyCode.C, Enum.KeyCode.ButtonB },
 	} :: { [string]: { Enum.KeyCode } },

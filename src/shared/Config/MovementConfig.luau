@@ -2,24 +2,27 @@
 -- Черновые настройки движения для прототипа Server Authority.
 -- Все числа — [предложение]: тимлиды их ещё не утверждали.
 
-export type Stance = "Walk" | "Sprint" | "Crouch"
-
 local MovementConfig = {
 	-- Имя атрибута на персонаже, через который синхронизируется состояние стойки.
 	StanceAttribute = "MovementStance",
 
-	Stances = {
-		Walk = "Walk" :: Stance,
-		Sprint = "Sprint" :: Stance,
-		Crouch = "Crouch" :: Stance,
-	},
+	TacDuration = 4,
+	RestTime = 1.5,
+	Acceleration = 86,
+	Brake = 105,
+	AirControl = 4,
+	JumpSpeed = 34,
+	JumpBonus = 8,
+	JumpRecovery = 0.45,
+	RepeatPenalty = 0.8,
 
 	-- Скорости в «студах» в секунду (1 студ ≈ 28 см).
 	Speeds = {
-		Walk = 16,
-		Sprint = 24,
+		Walk = 14,
+		Sprint = 21,
+		TacSprint = 26,
 		Crouch = 8,
-	} :: { [Stance]: number },
+	} :: { [string]: number },
 }
 
 return table.freeze(MovementConfig)
