@@ -62,8 +62,11 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		local floor = if hit then hit.Position.Y else root.Position.Y - root.Size.Y / 2 - h.HipHeight
 		target = floor + config.ProneEyes
 	end
-	elapsed = math.min(config.StanceTime, elapsed + dt)
-	local t = elapsed / config.StanceTime
+	local duration = if mode == "low" and (c:GetAttribute("DropLeft") or 0) > 0
+		then config.SlideDropTime
+		else config.StanceTime
+	elapsed = math.min(duration, elapsed + dt)
+	local t = elapsed / duration
 	lastY = startY + (target - startY) * t * t * (3 - 2 * t)
 	camera.CFrame += Vector3.yAxis * (lastY - base)
 end)

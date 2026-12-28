@@ -58,6 +58,8 @@ local function stepPlayer(player: Player, dt: number)
 	local tac = character:GetAttribute("TacLeft") or cfg.TacDuration
 	local rest = character:GetAttribute("Rest") or 0
 	local move = humanoid.MoveDirection
+	local look = player:GetCameraState().CFrame.LookVector * Vector3.new(1, 0, 1)
+	local forward = if look.Magnitude > 0.001 then look.Unit else root.CFrame.LookVector
 	local velocity = root.AssemblyLinearVelocity
 	local flat = velocity * Vector3.new(1, 0, 1)
 	-- На спуске FloorMaterial уже видит пол, пока персонаж ещё летит.
@@ -71,6 +73,8 @@ local function stepPlayer(player: Player, dt: number)
 	local idle = if moving then 0 else math.min(cfg.SprintGrace, (character:GetAttribute("IdleTime") or 0) + dt)
 	character:SetAttribute("IdleTime", idle)
 	local slideJump = false
+	local recovery = math.max(0, (character:GetAttribute("DiveRecovery") or 0) - dt)
+	local drop = math.max(0, (character:GetAttribute("DropLeft") or 0) - dt)
 	local aim = isActionPressed(context, "Aim") and stance ~= "Dive"
 	local fire = isActionPressed(context, "Fire") and stance ~= "Dive"
 	local cooldown = math.max(0, (character:GetAttribute("FireDelay") or 0) - dt)
@@ -90,6 +94,9 @@ local function stepPlayer(player: Player, dt: number)
 		local supported = humanoid.FloorMaterial ~= Enum.Material.Air
 		if prone then
 			stance = "Prone"
+			drop = cfg.SlideDropTime
+			character:SetAttribute("DropHip", humanoid.HipHeight)
+			character:SetAttribute("DropSpeed", math.min(flat.Magnitude, cfg.SlideStart))
 		elseif jump and supported and (character:GetAttribute("JumpChain") or 0) < cfg.JumpChainLimit then
 			stance = resume
 			slideJump = true
@@ -104,7 +111,14 @@ local function stepPlayer(player: Player, dt: number)
 	elseif stance == "Dive" then
 		if grounded and timer > 0.12 then
 			stance = "Prone"
+			recovery = cfg.DiveRecovery
 		end
+	elseif stance == "Prone" and (recovery > 1e-6 or drop > 1e-6) then
+		-- Нажатия уже прочитаны: после блокировки потребуется новое нажатие.
+		jump = false
+	elseif stance == "Prone" and jump and grounded then
+		stance = "Walk"
+		jump = false
 	elseif grounded then
 		if idle >= cfg.SprintGrace and (stance == "Sprint" or stance == "TacSprint") then
 			stance = "Walk"
@@ -116,8 +130,6 @@ local function stepPlayer(player: Player, dt: number)
 				else "Sprint"
 		end
 		local running = stance == "Sprint" or stance == "TacSprint"
-		local look = player:GetCameraState().CFrame.LookVector * Vector3.new(1, 0, 1)
-		local forward = if look.Magnitude > 0.001 then look.Unit else root.CFrame.LookVector
 		local dot = forward:Dot(move)
 		if prone and running and moving then
 			stance = "Dive"
@@ -143,6 +155,8 @@ local function stepPlayer(player: Player, dt: number)
 			stance = if stance == "Crouch" then "Walk" else "Crouch"
 		end
 	end
+	character:SetAttribute("DiveRecovery", recovery)
+	character:SetAttribute("DropLeft", drop)
 	stance = Posture.apply(character, humanoid, root, old, stance, dt)
 	if stance == "Dive" then
 		aim = false
@@ -196,6 +210,9 @@ local function stepPlayer(player: Player, dt: number)
 	elseif stance == "Dive" then
 		momentum = direction * cfg.DiveSpeed
 		velocity += Vector3.yAxis * ((workspace.Gravity - cfg.DiveGravity) * dt)
+	elseif drop > 0 then
+		local t = 1 - drop / cfg.SlideDropTime
+		momentum = direction * character:GetAttribute("DropSpeed") * (1 - t) ^ 2
 	elseif grounded then
 		local desired = move * speed
 		-- Торможение Humanoid не должно заново сбрасывать разгон на каждом шаге.
@@ -211,9 +228,6 @@ local function stepPlayer(player: Player, dt: number)
 			momentum = direction * math.min(cfg.SlideStart, flat.Magnitude)
 		elseif old == "Slide" and stance == "TacSprint" and boost > 0 then
 			momentum = desired
-		end
-		if old == "Slide" and stance == "Prone" then
-			momentum = Vector3.zero
 		end
 		if launch then
 			-- Поправка на интегрирование физики в течение первого шага.
@@ -232,7 +246,19 @@ local function stepPlayer(player: Player, dt: number)
 		local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
 		velocity += Vector3.yAxis * ((workspace.Gravity - gravity) * dt)
 	end
-	if stance == "Slide" or stance == "Dive" then
+	-- Удерживаем обе горизонтальные оси между шагами симуляции. Вертикаль
+	-- остаётся у физики Roblox, поэтому ограничение не прижимает к земле.
+	local lock = root:FindFirstChild("TravelLock")
+	local locked = stance == "Slide" or stance == "Dive" or drop > 0
+	if lock and lock:IsA("LinearVelocity") then
+		if locked then
+			lock.PlaneVelocity = Vector2.new(momentum.X, momentum.Z)
+		end
+		if lock.Enabled ~= locked then
+			lock.Enabled = locked
+		end
+	end
+	if locked then
 		humanoid:Move(direction, false)
 	end
 	humanoid.WalkSpeed = momentum.Magnitude
