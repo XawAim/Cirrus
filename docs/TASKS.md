@@ -25,11 +25,10 @@
 | 1.2 | Базовый забег без Server Authority: 2 клиента, задержка 100 мс, записать ощущения (после 0.1). **Пропущено 2026-12-23 по решению тимлида:** сравнительный базовый забег не делаем | — | Siph | — | пропущено |
 | 1.3 | Включить `Workspace.AuthorityMode = Server` в Studio, забег со стандартным персонажем (1.2 пропущена, сравнение не делаем) | `src/server/CharacterSetup.server.luau` | Codex | `feat/codex-r15-block-character` | готово |
 | 1.4 | Прототип общего модуля `Simulation`: бег, спринт, присед; ввод через `InputAction`, состояние через атрибуты. **Сделано 2026-12-23 (Siph):** `Simulation.luau` (общий модуль, `BindToSimulation`), `InputSetup.luau`, конфиги `InputConfig` и `MovementConfig`, серверный и клиентский запуск. Тестовый бейсплейт и `AuthorityMode = Server` — в `default.project.json`. **Проверено в Studio (соло, Play):** ошибок в консоли нет; Shift → `MovementStance=Sprint`, скорость 24 на клиенте и сервере; C → `Crouch`, 8; оба зажаты → `Crouch`; отпустил → `Walk`, 16. Два клиента и задержка — в задаче 1.5 | `src/shared/`, `src/server/`, `src/client/`, `default.project.json` | Siph | `feat/siph-simulation-prototype` | готово |
-| 1.5 | Замеры под задержкой 100 и 200 мс, визуализатор Server Authority (после 1.3 и 1.4) | `docs/STAGE1_PLAN.md` (заметки) | — | — | свободно |
+| 1.5 | Замеры под задержкой 100 и 200 мс, визуализатор Server Authority (после 1.3 и 1.4) | `docs/STAGE1_PLAN.md` (заметки) | Siph | `feat/siph-fixed-fov` | в работе |
 | 1.6 | Записать решение по Server Authority (да/нет) в `DECISIONS.md` (после 1.5) | `docs/DECISIONS.md` | — | — | свободно |
 | 1.7 | Принудительный вид от первого лица (FPP): `StarterPlayer.CameraMode = LockFirstPerson` в проекте и клиентский контроллер камеры, который не даёт переключиться в третий вид. **Сделано 2026-12-24 (Siph):** в `default.project.json` добавлен `StarterPlayer.CameraMode = LockFirstPerson`; `CameraController.client.luau` при смене `CameraMode` возвращает `LockFirstPerson`. **Проверено в Studio (соло, Play):** при старте `CameraMode = LockFirstPerson`, попытка выставить `Classic` через 0,2 с откатывается на `LockFirstPerson`; камера `Custom` с целью `Humanoid`, голова скрыта, на скриншоте персонажа нет. Коммит `d66a8e9` | `default.project.json`, `src/client/CameraController.client.luau` | Siph | `feat/siph-forced-fpp` | готово |
-
-| 1.8 | Фиксированный вертикальный FOV 80–120, настройка на ПК | `src/client/FixedFov.client.luau` | Siph | `feat/siph-fixed-fov` | в работе |
+| 1.8 | Фиксированный вертикальный FOV 80–120, настройка на ПК `1f6a5d9` | `src/client/FixedFov.client.luau` | Siph | `feat/siph-fixed-fov` | готово |
 
 ## Движение после 1.6 (схема «Без названия»)
 

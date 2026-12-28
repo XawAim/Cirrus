@@ -2,9 +2,10 @@
 Статус: готовы 1.1 (CI), 1.3 (R15-персонаж), 1.4 (прототип Simulation) и 1.7 (принудительный FPP) — все в `main`. Остались задачи этапа 1: 1.5 (замеры под задержкой 100 и 200 мс, визуализатор Server Authority) и 1.6 (решение по Server Authority в `DECISIONS.md`). Перед стартом прочитать `docs/STAGE1_PLAN.md`.
 
 В работе (задача, кто взял, ветка):
-- 1.8 — Siph, `feat/siph-fixed-fov`: фиксированный FOV 80–120.
+- 1.5 — Siph, `feat/siph-fixed-fov`: проверка Server Authority.
 
 Сделано (дата, что):
+- 2026-12-28: 1.8 — `1f6a5d9`, FOV 100, клавиши [ и ], шаг 1, на сессию. В Studio проверены 80 и 120, StyLua, Selene и сборка чистые.
 - 2026-12-22: создан локальный репозиторий Git (ветка `main`), рабочая ветка `feat/setup`.
 - 2026-12-22: сохранён `AGENTS.md`, созданы `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/ANIMATIONS.md`.
 - 2026-12-22: созданы `default.project.json`, структура `src/shared`, `src/server`, `src/client`, `assets/`.
