@@ -2,6 +2,7 @@
 local storage = game:GetService("ReplicatedStorage")
 local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
+local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local cfg = require(storage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("TestWeapon"))
 local template: Instance = storage
 for _, name in cfg.ModelPath do
@@ -27,7 +28,7 @@ for name, pos in cfg.SightHinges do
 		warn(`[Cirrus] Не найдена деталь прицела {name}`)
 	end
 end
-model:ScaleTo(model:GetScale() * scale)
+local baseScale = model:GetScale() * scale
 for _, part in model:GetDescendants() do
 	if part:IsA("BasePart") then
 		part.Anchored = true
@@ -38,8 +39,20 @@ for _, part in model:GetDescendants() do
 	end
 end
 -- В импорте ствол направлен по локальной -X, камера смотрит вдоль -Z.
-local sight = cfg.Sight * scale
-local align = CFrame.lookAt(sight, sight - Vector3.xAxis):Inverse()
+local align = CFrame.identity
+local previousScale = 0
+local function resize()
+	local factor = settings.values.ViewScale
+	if factor == previousScale then
+		return
+	end
+	previousScale = factor
+	model:ScaleTo(baseScale * factor)
+	local sight = cfg.Sight * scale * factor
+	align = CFrame.lookAt(sight, sight - Vector3.xAxis):Inverse()
+end
+settings.changed.Event:Connect(resize)
+resize()
 local pose = cfg.Hip
 local ads, phase, kick, last = 0, 0, 0, 0
 run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, function(dt)
@@ -52,8 +65,9 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		return
 	end
 	model.Parent = camera
-	local state = c:GetAttribute("MovementStance")
-	local target = if c:GetAttribute("Aiming") then 1 else 0
+	local preview = settings.preview
+	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
+	local target = if preview == "ADS" or (preview == "" and c:GetAttribute("Aiming")) then 1 else 0
 	local duration = if state == "Slide" then cfg.SlideAimTime else cfg.AimTime
 	ads += math.clamp(target - ads, -dt / duration, dt / duration)
 	local shots = c:GetAttribute("TestShots") or 0
@@ -63,18 +77,19 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	last = shots
 	kick *= math.exp(-17 * dt)
 	local speed = math.min((c:GetAttribute("Momentum") or Vector3.zero).Magnitude / 14, 2)
-	phase += dt * (2 + speed * 6)
-	local sway = cfg.Sway * (0.16 + speed) * (1 - ads * 0.93)
-	local hip = cfg.Hip
-	if state == "TacSprint" then
-		hip *= CFrame.Angles(0.82, 0, 0.25)
-	elseif state == "Sprint" then
-		hip *= CFrame.Angles(-0.23, 0.22, 0.14)
+	if preview ~= "" then
+		speed = if preview == "Sprint" then 1.5 elseif preview == "TacSprint" then 1.85 else 0
+	end
+	phase += dt * (2 + speed * 6) * settings.values.SwaySpeed
+	local sway = settings.values.Sway * (0.16 + speed) * (1 - ads * 0.93)
+	local hip = settings.poses.Hip
+	if state == "TacSprint" or state == "Sprint" then
+		hip = settings.poses[state]
 	elseif state == "Dive" then
 		hip *= CFrame.Angles(-0.45, 0, 0.42)
 	end
 	pose = pose:Lerp(hip, 1 - math.exp(-15 * dt))
-	local offset = pose:Lerp(cfg.ADS, ads * ads * (3 - 2 * ads))
+	local offset = pose:Lerp(settings.poses.ADS, ads * ads * (3 - 2 * ads))
 	model:PivotTo(
 		camera.CFrame
 			* offset

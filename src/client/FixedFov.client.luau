@@ -18,15 +18,16 @@ label.TextSize = 16
 label.Visible = false
 label.Parent = gui
 
-local fov = 100
+local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local function apply()
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
-		camera.FieldOfView = fov
+		camera.FieldOfView = settings.values.DefaultFov
 	end
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(apply)
+settings.changed.Event:Connect(apply)
 apply()
 
 local context = Instance.new("InputContext")
@@ -40,8 +41,8 @@ local function bind(name: string, key: Enum.KeyCode, delta: number)
 	binding.KeyCode = key
 	binding.Parent = action
 	action.Pressed:Connect(function()
-		fov = math.clamp(fov + delta, 80, 120)
-		apply()
+		settings.setFov(settings.values.DefaultFov + delta)
+		local fov = settings.values.DefaultFov
 		label.Text = `［ − ］   FOV  {fov}°   ［ + ］`
 		label.Visible = true
 		notice += 1

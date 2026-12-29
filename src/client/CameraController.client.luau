@@ -10,11 +10,13 @@ local config = require(
 )
 
 local localPlayer = Players.LocalPlayer
+local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local input = game:GetService("UserInputService")
 local menus = game:GetService("GuiService")
 local function updateCursor()
-	input.MouseIconEnabled = menus.MenuIsOpen or input:GetFocusedTextBox() ~= nil
+	input.MouseIconEnabled = settings.open or menus.MenuIsOpen or input:GetFocusedTextBox() ~= nil
 end
+settings.changed.Event:Connect(updateCursor)
 menus:GetPropertyChangedSignal("MenuIsOpen"):Connect(updateCursor)
 input.TextBoxFocused:Connect(updateCursor)
 input.TextBoxFocusReleased:Connect(function()
@@ -56,6 +58,9 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		return
 	end
 	local state = c:GetAttribute("MovementStance") or "Walk"
+	if settings.preview == "Slide" then
+		state = "Slide"
+	end
 	local mode = if state == "Prone"
 		then "low"
 		elseif state == "Slide" then "slide"
@@ -83,7 +88,7 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 	if mode == "low" or mode == "slide" then
 		local hit = workspace:Raycast(root.Position, -Vector3.yAxis * 3.25, ground)
 		local floor = if hit then hit.Position.Y else root.Position.Y - root.Size.Y / 2 - h.HipHeight
-		target = floor + (if mode == "slide" then config.SlideEyes else config.ProneEyes)
+		target = floor + (if mode == "slide" then settings.values.SlideEyes else config.ProneEyes)
 	end
 	local duration = if mode == "low" and (c:GetAttribute("DropLeft") or 0) > 0
 		then config.SlideDropTime
