@@ -1,11 +1,13 @@
 --!strict
+local rifle = require(script.Parent.M4A1)
+
 return table.freeze({
-	SprintDelay = 0.18,
-	TacDelay = 0.25,
-	Interval = 0.1,
+	SprintDelay = rifle.SprintToFireMs.Sprint / 1000,
+	TacDelay = rifle.SprintToFireMs.TacSprint / 1000,
+	Interval = 60 / rifle.RPM,
 	AimSpeed = 0.65,
-	AimTime = 0.2,
-	SlideAimTime = 0.28,
+	AimTime = rifle.Aim.EnterMs / 1000,
+	SlideAimTime = rifle.Aim.SlideMs / 1000,
 	Sway = 0.064,
 	SwaySpeed = 0.76,
 	TurnLag = 0.035,
