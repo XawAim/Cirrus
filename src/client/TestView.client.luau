@@ -16,6 +16,17 @@ assert(template:IsA("Model"), "M4A1_Mike4 должна быть моделью")
 local model = template:Clone()
 model.Name = "M4A1_Viewmodel"
 local scale = cfg.Length / model:GetExtentsSize().X
+local pivot = model:GetPivot()
+-- Обе детали сложены в сторону приклада. Поворачиваем только копию у камеры.
+for name, pos in cfg.SightHinges do
+	local part = model:FindFirstChild(name, true)
+	if part and part:IsA("MeshPart") then
+		local hinge = pivot * CFrame.new(pos)
+		part.CFrame = hinge * CFrame.Angles(0, 0, math.pi / 2) * hinge:ToObjectSpace(part.CFrame)
+	else
+		warn(`[Cirrus] Не найдена деталь прицела {name}`)
+	end
+end
 model:ScaleTo(model:GetScale() * scale)
 for _, part in model:GetDescendants() do
 	if part:IsA("BasePart") then

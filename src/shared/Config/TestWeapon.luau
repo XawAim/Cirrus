@@ -9,7 +9,12 @@ return table.freeze({
 	Sway = 0.034,
 	ModelPath = { "Assets", "Weapons", "M4A1", "M4A1_Mike4" },
 	Length = 3.65,
-	Sight = Vector3.new(0.1164, 0.124, -0.001),
+	-- Локальные оси шарниров и высота линии прицеливания до масштабирования.
+	SightHinges = {
+		M4A1_Mike4_Barrel_Mesh3 = Vector3.new(-0.29186, 0.1058, -0.0014),
+		M4A1_Mike4_Frame_Mesh3 = Vector3.new(0.0956, 0.1058, -0.0013),
+	},
+	Sight = Vector3.new(0.0956, 0.148, -0.0013),
 	Hip = CFrame.new(0.55, -0.39, -0.56) * CFrame.Angles(0.07, 0.12, -0.04),
 	ADS = CFrame.new(0, 0, -0.53),
 })
