@@ -8,6 +8,9 @@ local InputConfig = {
 
 	-- Действия и их привязки по умолчанию: клавиатура + геймпад.
 	Actions = {
+		CycleRun = { Enum.KeyCode.H },
+		ToggleCrouchMode = { Enum.KeyCode.J },
+		ToggleSlideExit = { Enum.KeyCode.K },
 		Leap = { Enum.KeyCode.Space },
 		Prone = { Enum.KeyCode.X },
 		Aim = { Enum.KeyCode.MouseRightButton },

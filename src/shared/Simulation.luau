@@ -15,6 +15,7 @@ local MovementConfig = require(script.Parent.Config.MovementConfig)
 local Posture = require(script.Parent.Posture)
 local JumpState = require(script.Parent.JumpState)
 local Contacts = require(script.Parent.MovementContacts)
+local Mantle = require(script.Parent.Mantle)
 local weapon = require(script.Parent.Config.TestWeapon)
 
 local Simulation = {}
@@ -73,6 +74,24 @@ local function stepPlayer(player: Player, dt: number)
 	local moving = move.Magnitude > 0.05
 	local prone = pressed(character, context, "Prone")
 	local old = stance
+	local mode = character:GetAttribute("RunMode") or 0
+	if pressed(character, context, "CycleRun") then
+		mode = (mode + 1) % 4
+		character:SetAttribute("RunMode", mode)
+		if stance == "Sprint" or stance == "TacSprint" then
+			stance = "Walk"
+		end
+	end
+	if pressed(character, context, "ToggleCrouchMode") then
+		character:SetAttribute("HoldCrouch", not character:GetAttribute("HoldCrouch"))
+	end
+	if pressed(character, context, "ToggleSlideExit") then
+		character:SetAttribute("LowExit", not character:GetAttribute("LowExit"))
+	end
+	if stance == "Mantle" then
+		Mantle.step(character, root, humanoid, dt)
+		return
+	end
 	local idle = if moving then 0 else math.min(cfg.SprintGrace, (character:GetAttribute("IdleTime") or 0) + dt)
 	character:SetAttribute("IdleTime", idle)
 	local slideJump = false
@@ -124,7 +143,7 @@ local function stepPlayer(player: Player, dt: number)
 			stance = if resume ~= "Walk" then "TacSprint" else "Walk"
 			boost = cfg.BoostTime
 		elseif timer >= cfg.SlideDuration then
-			stance = if cfg.StandAfterSlide then resume else "Crouch"
+			stance = if cfg.StandAfterSlide and not character:GetAttribute("LowExit") then resume else "Crouch"
 		end
 	elseif stance == "Dive" then
 		if wall then
@@ -141,10 +160,29 @@ local function stepPlayer(player: Player, dt: number)
 		stance = "Walk"
 		jump = false
 	elseif grounded then
+		if
+			jump
+			and forward:Dot(move) > 0.65
+			and (stance == "Walk" or stance == "Sprint" or stance == "TacSprint")
+			and not (aim or fire or pending)
+			and Mantle.start(character, root, forward)
+		then
+			character:SetAttribute("Aiming", false)
+			Mantle.step(character, root, humanoid, dt)
+			return
+		end
+		if stance == "Crouch" and character:GetAttribute("HoldCrouch") and not isActionPressed(context, "Crouch") then
+			stance = "Walk"
+		end
+		if mode == 1 and not isActionPressed(context, "Sprint") and (stance == "Sprint" or stance == "TacSprint") then
+			stance = "Walk"
+		end
 		if idle >= cfg.SprintGrace and (stance == "Sprint" or stance == "TacSprint") then
 			stance = "Walk"
 		end
-		if sprint and moving and not (aim or fire or pending) then
+		if moving and not (aim or fire or pending) and mode >= 2 and stance == "Walk" and cooldown <= 0 then
+			stance = if mode == 3 and tac > 0 then "TacSprint" else "Sprint"
+		elseif sprint and moving and not (aim or fire or pending) then
 			stance = if stance == "Sprint" and tac > 0
 				then "TacSprint"
 				elseif stance == "TacSprint" then stance
