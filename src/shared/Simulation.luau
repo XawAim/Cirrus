@@ -227,7 +227,10 @@ local function stepPlayer(player: Player, dt: number)
 			momentum *= math.max(0, 1 - cfg.Brake * dt / magnitude)
 		end
 		if slideJump and launch then
-			momentum = direction * math.min(cfg.SlideStart, flat.Magnitude)
+			-- Подкат не даёт ускорения при отрыве, а поздний прыжок сохраняет торможение.
+			local before = character:GetAttribute("BeforeSlide")
+			local cap = if before == "TacSprint" then cfg.Speeds.TacSprint else cfg.Speeds.Sprint
+			momentum = direction * math.clamp(flat:Dot(direction), 0, cap)
 		elseif old == "Slide" and stance == "TacSprint" and boost > 0 then
 			momentum = desired
 		end

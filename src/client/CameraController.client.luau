@@ -36,6 +36,7 @@ localPlayer:GetPropertyChangedSignal("CameraMode"):Connect(lockFirstPerson)
 local previous: Model? = nil
 local lastStance = ""
 local startY, lastY, elapsed = 0, 0, 0
+local jumpOffset: number? = nil
 local ground = RaycastParams.new()
 ground.RespectCanCollide = true
 RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -66,9 +67,16 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		ground.FilterDescendantsInstances = { c }
 		lastY = base
 		lastStance = "up"
+		jumpOffset = nil
 		elapsed = config.StanceTime
 	end
 	if mode ~= lastStance then
+		-- При отрыве сразу следуем за телом, сглаживаем только смену высоты глаз.
+		jumpOffset = if lastStance == "slide"
+				and mode == "up"
+				and c:GetAttribute("JumpActive")
+			then lastY - base
+			else nil
 		startY, elapsed, lastStance = lastY, 0, mode
 	end
 	local target = base
@@ -83,6 +91,10 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		else config.StanceTime
 	elapsed = math.min(duration, elapsed + dt)
 	local t = elapsed / duration
-	lastY = startY + (target - startY) * t * t * (3 - 2 * t)
+	local from = if jumpOffset then base + jumpOffset else startY
+	lastY = from + (target - from) * t * t * (3 - 2 * t)
+	if t >= 1 then
+		jumpOffset = nil
+	end
 	camera.CFrame += Vector3.yAxis * (lastY - base)
 end)
