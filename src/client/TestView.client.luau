@@ -54,6 +54,29 @@ end
 settings.changed.Event:Connect(resize)
 resize()
 local pose = cfg.Hip
+local menus = game:GetService("GuiService")
+local hud = Instance.new("ScreenGui")
+hud.Name = "HipReticle"
+hud.ResetOnSpawn = false
+hud.ScreenInsets = Enum.ScreenInsets.None
+hud.Parent = player:WaitForChild("PlayerGui")
+local dot = Instance.new("Frame")
+dot.Name = "Dot"
+dot.AnchorPoint = Vector2.new(0.5, 0.5)
+dot.Position = UDim2.fromScale(0.5, 0.5)
+dot.Size = UDim2.fromOffset(4, 4)
+dot.BackgroundColor3 = Color3.new(1, 1, 1)
+dot.BorderSizePixel = 0
+dot.Visible = false
+dot.Parent = hud
+local round = Instance.new("UICorner")
+round.CornerRadius = UDim.new(0.5, 0)
+round.Parent = dot
+local outline = Instance.new("UIStroke")
+outline.Transparency = 0.35
+outline.Thickness = 1
+outline.Parent = dot
+
 local ads, phase, kick, last = 0, 0, 0, 0
 run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	local camera = workspace.CurrentCamera
@@ -61,6 +84,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	if not c or not camera or not h or h.Health <= 0 then
 		model.Parent = nil
+		dot.Visible = false
 		last = 0
 		return
 	end
@@ -70,6 +94,11 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local target = if preview == "ADS" or (preview == "" and c:GetAttribute("Aiming")) then 1 else 0
 	local duration = if state == "Slide" then cfg.SlideAimTime else cfg.AimTime
 	ads += math.clamp(target - ads, -dt / duration, dt / duration)
+	dot.Visible = ads == 0
+		and state ~= "Dive"
+		and not settings.open
+		and not menus.MenuIsOpen
+		and camera.CameraSubject == h
 	local shots = c:GetAttribute("TestShots") or 0
 	if shots > last then
 		kick = 1
