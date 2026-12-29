@@ -5,6 +5,8 @@ return freeze({
 	Id = "M4A1",
 	MagazineSize = 30,
 	StartingReserve = 90,
+	-- Временный таймер до подключения маркеров анимации в 2.9.
+	ReloadMs = 1800,
 	Modes = freeze({ "Auto", "Semi" }),
 	RPM = 800,
 	SprintToFireMs = freeze({ Sprint = 180, TacSprint = 250 }),

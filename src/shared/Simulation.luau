@@ -4,7 +4,7 @@
 -- расчёт движения к RunService:BindToSimulation(). Клиент предсказывает
 -- движение сам, сервер считает его главным и при ошибке откатывает клиента.
 --
--- Стойки, инерция, особые движения и тестовый выстрел без урона.
+-- Стойки, инерция, особые движения и разрешение выстрела.
 -- Ввод читается из InputAction, состояние хранится в атрибуте персонажа.
 
 local Players = game:GetService("Players")
@@ -17,6 +17,8 @@ local JumpState = require(script.Parent.JumpState)
 local Contacts = require(script.Parent.MovementContacts)
 local Mantle = require(script.Parent.Mantle)
 local weapon = require(script.Parent.Config.TestWeapon)
+local rifle = require(script.Parent.Config.M4A1)
+local FireControl = require(script.Parent.Weapons.FireControl)
 
 local Simulation = {}
 local isBound = false
@@ -98,11 +100,23 @@ local function stepPlayer(player: Player, dt: number)
 	local recovery = math.max(0, (character:GetAttribute("DiveRecovery") or 0) - dt)
 	local drop = math.max(0, (character:GetAttribute("DropLeft") or 0) - dt)
 	local aim = isActionPressed(context, "Aim") and stance ~= "Dive"
-	local fire = isActionPressed(context, "Fire") and stance ~= "Dive"
-	local cooldown = math.max(0, (character:GetAttribute("FireDelay") or 0) - dt)
+	local modeIndex = root:GetAttribute("FireMode") or 1
+	if pressed(character, context, "FireMode") then
+		modeIndex = modeIndex % #rifle.Modes + 1
+		root:SetAttribute("FireMode", modeIndex)
+	end
+	local trigger = isActionPressed(context, "Fire")
+	local tap = pressed(character, context, "Fire")
+	local fire = (if rifle.Modes[modeIndex] == "Auto" then trigger else tap) and stance ~= "Dive"
+	local magazine = root:GetAttribute("Magazine") or rifle.MagazineSize
+	local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
+	local reload = root:GetAttribute("ReloadLeft") or 0
+	local reloadTap = pressed(character, context, "Reload")
+	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
+	local cooldown = character:GetAttribute("FireDelay") or 0
 	local pending = character:GetAttribute("QueuedShot") == true
-	if (aim or fire) and (stance == "Sprint" or stance == "TacSprint") then
-		cooldown = math.max(cooldown, if stance == "Sprint" then weapon.SprintDelay else weapon.TacDelay)
+	if (aim or (fire and reload <= 0 and magazine > 0)) and (stance == "Sprint" or stance == "TacSprint") then
+		cooldown = math.max(cooldown, (if stance == "Sprint" then weapon.SprintDelay else weapon.TacDelay) + dt)
 		pending = fire
 		stance = "Walk"
 	end
@@ -188,6 +202,9 @@ local function stepPlayer(player: Player, dt: number)
 				elseif stance == "TacSprint" then stance
 				else "Sprint"
 		end
+		if stance == "TacSprint" and reload > 0 then
+			stance = "Sprint"
+		end
 		local running = stance == "Sprint" or stance == "TacSprint"
 		local dot = forward:Dot(move)
 		if prone and running and moving then
@@ -227,13 +244,45 @@ local function stepPlayer(player: Player, dt: number)
 		fire = false
 		pending = false
 	end
-	if (fire or pending) and cooldown <= 0 then
+	if reload > 0 and stance == "TacSprint" then
+		stance = "Sprint"
+	end
+	local canReload = grounded and stance ~= "TacSprint" and stance ~= "Dive" and stance ~= "Mantle"
+	if reload > 0 then
+		if reloadTap or not canReload then
+			reload = 0
+			if reloadTap and magazine == 0 then
+				root:SetAttribute("AutoReloadPaused", true)
+			end
+		else
+			reload = math.max(0, reload - dt)
+			if reload <= 0 then
+				magazine, reserve = FireControl.refill(magazine, reserve, rifle.MagazineSize)
+			end
+		end
+	elseif
+		canReload
+		and reserve > 0
+		and magazine < rifle.MagazineSize
+		and (reloadTap or (magazine == 0 and autoReload))
+	then
+		root:SetAttribute("AutoReloadPaused", false)
+		reload = rifle.ReloadMs / 1000
+	end
+	if reload > 0 or magazine == 0 then
+		fire, pending = false, false
+	end
+	local shot, delayLeft = FireControl.step(cooldown, dt, weapon.Interval, fire or pending)
+	if shot then
+		magazine -= 1
 		character:SetAttribute("TestShots", (character:GetAttribute("TestShots") or 0) + 1)
-		cooldown = weapon.Interval
 		pending = false
 	end
+	root:SetAttribute("Magazine", magazine)
+	root:SetAttribute("Reserve", reserve)
+	root:SetAttribute("ReloadLeft", reload)
 	character:SetAttribute("Aiming", aim)
-	character:SetAttribute("FireDelay", cooldown)
+	character:SetAttribute("FireDelay", delayLeft)
 	character:SetAttribute("QueuedShot", pending)
 	if stance ~= old then
 		timer = 0
