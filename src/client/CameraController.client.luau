@@ -10,6 +10,17 @@ local config = require(
 )
 
 local localPlayer = Players.LocalPlayer
+local input = game:GetService("UserInputService")
+local menus = game:GetService("GuiService")
+local function updateCursor()
+	input.MouseIconEnabled = menus.MenuIsOpen or input:GetFocusedTextBox() ~= nil
+end
+menus:GetPropertyChangedSignal("MenuIsOpen"):Connect(updateCursor)
+input.TextBoxFocused:Connect(updateCursor)
+input.TextBoxFocusReleased:Connect(function()
+	task.defer(updateCursor)
+end)
+updateCursor()
 
 local function lockFirstPerson()
 	if localPlayer.CameraMode ~= Enum.CameraMode.LockFirstPerson then
@@ -44,7 +55,11 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		return
 	end
 	local state = c:GetAttribute("MovementStance") or "Walk"
-	local mode = if state == "Prone" then "low" elseif state == "Crouch" or state == "Slide" then "mid" else "up"
+	local mode = if state == "Prone"
+		then "low"
+		elseif state == "Slide" then "slide"
+		elseif state == "Crouch" then "mid"
+		else "up"
 	local base = camera.CFrame.Position.Y
 	if previous ~= c then
 		previous = c
@@ -57,13 +72,14 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		startY, elapsed, lastStance = lastY, 0, mode
 	end
 	local target = base
-	if mode == "low" then
-		local hit = workspace:Raycast(root.Position, -Vector3.yAxis * 2.25, ground)
+	if mode == "low" or mode == "slide" then
+		local hit = workspace:Raycast(root.Position, -Vector3.yAxis * 3.25, ground)
 		local floor = if hit then hit.Position.Y else root.Position.Y - root.Size.Y / 2 - h.HipHeight
-		target = floor + config.ProneEyes
+		target = floor + (if mode == "slide" then config.SlideEyes else config.ProneEyes)
 	end
 	local duration = if mode == "low" and (c:GetAttribute("DropLeft") or 0) > 0
 		then config.SlideDropTime
+		elseif mode == "slide" then config.SlideCameraTime
 		else config.StanceTime
 	elapsed = math.min(duration, elapsed + dt)
 	local t = elapsed / duration

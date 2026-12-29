@@ -97,7 +97,7 @@ local function stepPlayer(player: Player, dt: number)
 			drop = cfg.SlideDropTime
 			character:SetAttribute("DropHip", humanoid.HipHeight)
 			character:SetAttribute("DropSpeed", math.min(flat.Magnitude, cfg.SlideStart))
-		elseif jump and supported and (character:GetAttribute("JumpChain") or 0) < cfg.JumpChainLimit then
+		elseif jump and supported then
 			stance = resume
 			slideJump = true
 			grounded = true
@@ -195,8 +195,10 @@ local function stepPlayer(player: Player, dt: number)
 		speed *= weapon.AimSpeed
 	end
 	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
-	local launch, airborne = JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
+	local launch, airborne, carry, rebound =
+		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
 	local momentum = character:GetAttribute("Momentum") or flat
+	local incoming = momentum
 	if stance == "Slide" then
 		-- Плавный набор скорости из текущего бега, затем плавное торможение.
 		local entry = if old == "Slide" then character:GetAttribute("SlideEntry") or cfg.SlideStart else flat.Magnitude
@@ -230,6 +232,14 @@ local function stepPlayer(player: Player, dt: number)
 			momentum = desired
 		end
 		if launch then
+			if rebound and not slideJump and incoming.Magnitude > 0.1 then
+				-- На быстром отскоке продолжаем предыдущую траекторию даже при ADS.
+				local previous = character:GetAttribute("TakeoffSpeed") or incoming.Magnitude
+				momentum = incoming.Unit * math.min(incoming.Magnitude, previous * carry)
+			else
+				momentum *= carry
+			end
+			character:SetAttribute("TakeoffSpeed", momentum.Magnitude / carry)
 			-- Поправка на интегрирование физики в течение первого шага.
 			local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
 			velocity = Vector3.yAxis * (4 * cfg.JumpHeight / cfg.JumpTime - gravity * dt * 0.35)
