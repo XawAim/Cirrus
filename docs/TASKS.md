@@ -52,7 +52,7 @@
 
 - 1.20 — готово: Siph, `feat/siph-fixed-fov`, `ce9dff7`: камера подката 2,7, Studio-тюнер F4 с предпросмотром и экспортом.
 
-- 1.21 — в работе: Siph, `feat/siph-fixed-fov`, `src/shared/Config/TestWeapon.luau`: закрепить экспорт M4A1 из F4.
+- 1.21 — готово: Siph, `feat/siph-fixed-fov`, `6d7bc0e`: экспорт M4A1 из F4 закреплён в TestWeapon.
 
 ## Правила, чтобы не столкнуться
 
