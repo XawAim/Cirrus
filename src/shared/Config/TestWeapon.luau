@@ -22,6 +22,9 @@ return table.freeze({
 		M4A1_Mike4_Frame_Mesh3 = Vector3.new(0.0956, 0.1058, -0.0013),
 	},
 	Sight = Vector3.new(0.0956, 0.148, -0.0013),
+	-- Центры торцов предплечий в локальных координатах исходной M4A1.
+	LeftGrip = Vector3.new(-0.176, 0.044, 0.026),
+	RightGrip = Vector3.new(0.114, -0.008, -0.018),
 	Hip = CFrame.new(0.681, -0.166, -0.594) * CFrame.Angles(0.065276, -0.039095, 0.211185),
 	Sprint = CFrame.new(0.529, -0.229, -0.745) * CFrame.Angles(-0.417657, 0.365472, 0.127919),
 	TacSprint = CFrame.new(1.071, -0.187, -0.56) * CFrame.Angles(0.835489, -0.104371, 0.396015),

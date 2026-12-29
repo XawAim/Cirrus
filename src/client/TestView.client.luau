@@ -16,6 +16,7 @@ end
 assert(template:IsA("Model"), "M4A1_Mike4 должна быть моделью")
 local model = template:Clone()
 model.Name = "M4A1_Viewmodel"
+local arms, poseArms = require(script.Parent:WaitForChild("ViewArms")).new()
 local scale = cfg.Length / model:GetExtentsSize().X
 local pivot = model:GetPivot()
 -- Обе детали сложены в сторону приклада. Поворачиваем только копию у камеры.
@@ -40,6 +41,7 @@ for _, part in model:GetDescendants() do
 end
 -- В импорте ствол направлен по локальной -X, камера смотрит вдоль -Z.
 local align = CFrame.identity
+local leftGrip, rightGrip = Vector3.zero, Vector3.zero
 local previousScale = 0
 local function resize()
 	local factor = settings.values.ViewScale
@@ -49,6 +51,8 @@ local function resize()
 	previousScale = factor
 	model:ScaleTo(baseScale * factor)
 	local sight = cfg.Sight * scale * factor
+	leftGrip = cfg.LeftGrip * scale * factor
+	rightGrip = cfg.RightGrip * scale * factor
 	align = CFrame.lookAt(sight, sight - Vector3.xAxis):Inverse()
 end
 settings.changed.Event:Connect(resize)
@@ -86,6 +90,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	if not c or not camera or not h or h.Health <= 0 then
 		model.Parent = nil
+		arms.Parent = nil
 		previousView = nil
 		lag = Vector2.zero
 		dot.Visible = false
@@ -93,6 +98,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		return
 	end
 	model.Parent = camera
+	arms.Parent = camera
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
 	local target = if preview == "ADS" or (preview == "" and c:GetAttribute("Aiming")) then 1 else 0
@@ -134,12 +140,11 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local weight = 1 - ads * 0.93
 	pose = pose:Lerp(hip, 1 - math.exp(-15 * dt))
 	local offset = pose:Lerp(settings.poses.ADS, ads * ads * (3 - 2 * ads))
-	model:PivotTo(
-		camera.CFrame
-			* CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
-			* offset
-			* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * 0.1)
-			* CFrame.Angles(kick * 0.06, 0, 0)
-			* align
-	)
+	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
+		* offset
+		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * 0.1)
+		* CFrame.Angles(kick * 0.06, 0, 0)
+		* align
+	model:PivotTo(camera.CFrame * weapon)
+	poseArms(camera.CFrame, weapon * leftGrip, weapon * rightGrip)
 end)
