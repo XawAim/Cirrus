@@ -58,6 +58,7 @@ end
 settings.changed.Event:Connect(resize)
 resize()
 local pose = cfg.Hip
+local tacBlend = 0
 local previousView: CFrame? = nil
 local lag = Vector2.zero
 local menus = game:GetService("GuiService")
@@ -91,6 +92,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	if not c or not camera or not h or h.Health <= 0 then
 		model.Parent = nil
 		arms.Parent = nil
+		pose, tacBlend, ads = settings.poses.Hip, 0, 0
 		previousView = nil
 		lag = Vector2.zero
 		dot.Visible = false
@@ -138,13 +140,25 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local desired = Vector2.new(math.clamp(-pitch * rate, -limit, limit), math.clamp(-yaw * rate, -limit, limit))
 	lag = lag:Lerp(if settings.open then Vector2.zero else desired, 1 - math.exp(-16 * dt))
 	local weight = 1 - ads * 0.93
-	pose = pose:Lerp(hip, 1 - math.exp(-15 * dt))
-	local offset = pose:Lerp(settings.poses.ADS, ads * ads * (3 - 2 * ads))
+	local blend = 1 - math.exp(-15 * dt)
+	pose = pose:Lerp(hip, blend)
+	tacBlend += ((if state == "TacSprint" then 1 else 0) - tacBlend) * blend
+	local aimBlend = ads * ads * (3 - 2 * ads)
+	local offset = pose:Lerp(settings.poses.ADS, aimBlend)
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
 		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * 0.1)
 		* CFrame.Angles(kick * 0.06, 0, 0)
 		* align
 	model:PivotTo(camera.CFrame * weapon)
-	poseArms(camera.CFrame, weapon * leftGrip, weapon * rightGrip)
+	local left = weapon * leftGrip
+	-- Сначала отпускаем цевьё, затем ведём предплечье по дуге ниже прицела.
+	-- При обратном переходе возвращаем хват к моменту полного ADS.
+	local tac = tacBlend * (1 - aimBlend)
+	if tac > 0.001 then
+		local release = tac * (2 - tac)
+		local rest = cfg.TacLeftRest + cfg.TacLeftSwing * (math.sin(phase) * speed / 2)
+		left = left:Lerp(rest, release) - Vector3.yAxis * (4 * release * (1 - release) * cfg.TacLeftDrop)
+	end
+	poseArms(camera.CFrame, left, weapon * rightGrip)
 end)

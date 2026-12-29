@@ -27,6 +27,10 @@ return table.freeze({
 	RightGrip = Vector3.new(0.114, -0.008, -0.018),
 	Hip = CFrame.new(0.681, -0.166, -0.594) * CFrame.Angles(0.065276, -0.039095, 0.211185),
 	Sprint = CFrame.new(0.529, -0.229, -0.745) * CFrame.Angles(-0.417657, 0.365472, 0.127919),
-	TacSprint = CFrame.new(1.071, -0.187, -0.56) * CFrame.Angles(0.835489, -0.104371, 0.396015),
+	TacSprint = CFrame.new(1.071, -0.187, -0.56) * CFrame.Angles(math.rad(59), math.rad(-12), math.rad(14)),
+	-- Свободное предплечье в координатах камеры, независимо от масштаба M4A1.
+	TacLeftRest = Vector3.new(-0.96, -1.19, -0.95),
+	TacLeftSwing = Vector3.new(0, 0.12, -0.17),
+	TacLeftDrop = 0.36,
 	ADS = CFrame.new(0, 0, -0.13),
 })
