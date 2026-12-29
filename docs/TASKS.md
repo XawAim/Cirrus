@@ -63,6 +63,7 @@
 - 1.28 — готово: Siph, `05072b4`: совместный забег двух клиентов Studio, замеры в STAGE1_PLAN.md.
 
 - 1.29 — готово: Siph, `b4f5076`: подтягивание до 7,5 студа и сетевые прогоны CirrusHigh / CirrusRange.
+- 1.30 — в работе: Siph, `feat/siph-landing-aim`: приземление без увода прицела, `src/client/CameraController.client.luau`, `src/shared/Config/MovementConfig.luau`.
 
 ## Этап 2 — M4A1
 
