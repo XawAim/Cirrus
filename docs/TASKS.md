@@ -59,7 +59,8 @@
 
 - 1.25 — готово: Siph, `5541148`: полигон Studio рядом со спавном.
 - 1.26 — на проверке: Siph, `ccf5f12`: перелезание по Space и настройки движения.
-- 1.27 — в работе: Siph, `feat/siph-fixed-fov`, `src/client/`, `src/shared/Config/`: эффекты камеры, инерция оружия, звуки движения.
+- 1.27 — готово: Siph, `e062cdf`: эффекты камеры, инерция оружия, звуки движения.
+- 1.28 — в работе: Siph, `feat/siph-fixed-fov`, `src/client/RangeTest.client.luau`, `src/server/RangeTest.server.luau`: автоматический совместный забег Studio.
 
 ## Правила, чтобы не столкнуться
 
