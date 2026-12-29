@@ -54,6 +54,8 @@ end
 settings.changed.Event:Connect(resize)
 resize()
 local pose = cfg.Hip
+local previousView: CFrame? = nil
+local lag = Vector2.zero
 local menus = game:GetService("GuiService")
 local hud = Instance.new("ScreenGui")
 hud.Name = "HipReticle"
@@ -84,6 +86,8 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	if not c or not camera or not h or h.Health <= 0 then
 		model.Parent = nil
+		previousView = nil
+		lag = Vector2.zero
 		dot.Visible = false
 		last = 0
 		return
@@ -95,6 +99,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local duration = if state == "Slide" then cfg.SlideAimTime else cfg.AimTime
 	ads += math.clamp(target - ads, -dt / duration, dt / duration)
 	dot.Visible = ads == 0
+		and state ~= "Mantle"
 		and state ~= "Dive"
 		and not settings.open
 		and not menus.MenuIsOpen
@@ -116,11 +121,22 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		hip = settings.poses[state]
 	elseif state == "Dive" then
 		hip *= CFrame.Angles(-0.45, 0, 0.42)
+	elseif state == "Mantle" then
+		hip = cfg.MantlePose
 	end
+	local view = camera.CFrame.Rotation
+	local pitch, yaw = (previousView or view):ToObjectSpace(view):ToOrientation()
+	previousView = view
+	local limit = cfg.MaxTurnLag
+	local rate = cfg.TurnLag / math.max(dt, 1 / 240)
+	local desired = Vector2.new(math.clamp(-pitch * rate, -limit, limit), math.clamp(-yaw * rate, -limit, limit))
+	lag = lag:Lerp(if settings.open then Vector2.zero else desired, 1 - math.exp(-16 * dt))
+	local weight = 1 - ads * 0.93
 	pose = pose:Lerp(hip, 1 - math.exp(-15 * dt))
 	local offset = pose:Lerp(settings.poses.ADS, ads * ads * (3 - 2 * ads))
 	model:PivotTo(
 		camera.CFrame
+			* CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 			* offset
 			* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * 0.1)
 			* CFrame.Angles(kick * 0.06, 0, 0)

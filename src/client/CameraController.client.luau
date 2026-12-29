@@ -39,6 +39,7 @@ local previous: Model? = nil
 local lastStance = ""
 local startY, lastY, elapsed = 0, 0, 0
 local jumpOffset: number? = nil
+local roll, fall, dip, impact = 0, 0, 1, 0
 local ground = RaycastParams.new()
 ground.RespectCanCollide = true
 RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -68,6 +69,7 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		else "up"
 	local base = camera.CFrame.Position.Y
 	if previous ~= c then
+		roll, fall, dip, impact = 0, 0, 1, 0
 		previous = c
 		ground.FilterDescendantsInstances = { c }
 		lastY = base
@@ -102,4 +104,25 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		jumpOffset = nil
 	end
 	camera.CFrame += Vector3.yAxis * (lastY - base)
+	local lateral = math.clamp(root.AssemblyLinearVelocity:Dot(camera.CFrame.RightVector) / 18, -1, 1)
+	local lean = if state == "Slide" then -config.SlideRoll else -lateral * config.StrafeRoll
+	if c:GetAttribute("Aiming") then
+		lean *= 0.28
+	end
+	if settings.open then
+		lean = 0
+	end
+	roll += (lean - roll) * (1 - math.exp(-12 * dt))
+	if h.FloorMaterial == Enum.Material.Air or c:GetAttribute("JumpActive") or state == "Dive" then
+		fall = math.max(fall, -root.AssemblyLinearVelocity.Y)
+	elseif fall > 0 then
+		if fall > 12 then
+			dip = 0
+			impact = math.clamp(fall / 32, 0, 1) * config.LandingDip
+		end
+		fall = 0
+	end
+	dip = math.min(1, dip + dt / config.LandingTime)
+	local bounce = impact * math.sin(dip * math.pi) * (1 - dip) * 1.6
+	camera.CFrame = (camera.CFrame - Vector3.yAxis * bounce) * CFrame.Angles(-bounce * 0.045, 0, roll)
 end)
