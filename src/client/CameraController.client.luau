@@ -39,7 +39,7 @@ local previous: Model? = nil
 local lastStance = ""
 local startY, lastY, elapsed = 0, 0, 0
 local jumpOffset: number? = nil
-local roll, fall, dip, impact = 0, 0, 1, 0
+local roll, fall, landingPhase, impact = 0, 0, 1, 0
 local ground = RaycastParams.new()
 ground.RespectCanCollide = true
 RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -69,7 +69,7 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		else "up"
 	local base = camera.CFrame.Position.Y
 	if previous ~= c then
-		roll, fall, dip, impact = 0, 0, 1, 0
+		roll, fall, landingPhase, impact = 0, 0, 1, 0
 		previous = c
 		ground.FilterDescendantsInstances = { c }
 		lastY = base
@@ -117,12 +117,13 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		fall = math.max(fall, -root.AssemblyLinearVelocity.Y)
 	elseif fall > 0 then
 		if fall > 12 then
-			dip = 0
-			impact = math.clamp(fall / 32, 0, 1) * config.LandingDip
+			landingPhase = 0
+			impact = math.clamp(fall / 32, 0, 1) * config.LandingRoll
 		end
 		fall = 0
 	end
-	dip = math.min(1, dip + dt / config.LandingTime)
-	local bounce = impact * math.sin(dip * math.pi) * (1 - dip) * 1.6
-	camera.CFrame = (camera.CFrame - Vector3.yAxis * bounce) * CFrame.Angles(-bounce * 0.045, 0, roll)
+	-- Крен вокруг линии взгляда сохраняет позицию камеры и направление прицела.
+	landingPhase = math.min(1, landingPhase + dt / config.LandingTime)
+	local shake = impact * math.sin(landingPhase * 2 * math.pi) * (1 - landingPhase)
+	camera.CFrame *= CFrame.Angles(0, 0, roll + shake)
 end)
