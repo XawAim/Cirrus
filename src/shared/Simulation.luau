@@ -14,6 +14,7 @@ local InputConfig = require(script.Parent.Config.InputConfig)
 local MovementConfig = require(script.Parent.Config.MovementConfig)
 local Posture = require(script.Parent.Posture)
 local JumpState = require(script.Parent.JumpState)
+local Contacts = require(script.Parent.MovementContacts)
 local weapon = require(script.Parent.Config.TestWeapon)
 
 local Simulation = {}
@@ -62,8 +63,10 @@ local function stepPlayer(player: Player, dt: number)
 	local forward = if look.Magnitude > 0.001 then look.Unit else root.CFrame.LookVector
 	local velocity = root.AssemblyLinearVelocity
 	local flat = velocity * Vector3.new(1, 0, 1)
-	-- На спуске FloorMaterial уже видит пол, пока персонаж ещё летит.
-	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and math.abs(velocity.Y) < 3
+	local grounded, normal, supported = Contacts.floor(character, root, humanoid)
+	if (character:GetAttribute("LiftTime") or 0) > 0 then
+		grounded = false
+	end
 	local sprint = pressed(character, context, "Sprint")
 	local crouch = pressed(character, context, "Crouch")
 	local jump = pressed(character, context, "Leap")
@@ -87,12 +90,28 @@ local function stepPlayer(player: Player, dt: number)
 	local boost = math.max(0, (character:GetAttribute("Boost") or 0) - dt)
 	local timer = (character:GetAttribute("MoveTime") or 0) + dt
 	local direction = character:GetAttribute("LockedDir") or Vector3.zero
+	local restore = math.max(0, (character:GetAttribute("SlideRestore") or 0) - dt)
+	local previous = character:GetAttribute("Momentum") or flat
+	local wall = if stance == "Slide"
+			or stance == "Dive"
+			or drop > 0
+			or not grounded
+		then Contacts.wall(character, root, previous, dt)
+		else nil
+	if wall and drop > 0 then
+		drop = 0
+	end
 	if stance == "Slide" then
 		local resume = if moving and not (aim or fire or pending)
 			then character:GetAttribute("BeforeSlide") or "Sprint"
 			else "Walk"
-		local supported = humanoid.FloorMaterial ~= Enum.Material.Air
-		if prone then
+		if wall then
+			stance = "Crouch"
+			boost = 0
+		elseif not supported and timer > cfg.SlideHipTime then
+			stance = "Walk"
+			jump = false
+		elseif prone then
 			stance = "Prone"
 			drop = cfg.SlideDropTime
 			character:SetAttribute("DropHip", humanoid.HipHeight)
@@ -103,12 +122,14 @@ local function stepPlayer(player: Player, dt: number)
 			grounded = true
 		elseif crouch and timer + 1e-6 >= cfg.CancelAfter then
 			stance = if resume ~= "Walk" then "TacSprint" else "Walk"
-			tac = cfg.TacDuration
 			boost = cfg.BoostTime
 		elseif timer >= cfg.SlideDuration then
 			stance = if cfg.StandAfterSlide then resume else "Crouch"
 		end
 	elseif stance == "Dive" then
+		if wall then
+			direction = Vector3.zero
+		end
 		if grounded and timer > 0.12 then
 			stance = "Prone"
 			recovery = cfg.DiveRecovery
@@ -134,7 +155,8 @@ local function stepPlayer(player: Player, dt: number)
 		if prone and running and moving then
 			stance = "Dive"
 			direction = move.Unit
-			velocity = Vector3.yAxis * cfg.DiveUp
+			velocity = Vector3.yAxis
+				* (cfg.DiveUp + math.max(0, -direction:Dot(normal) * cfg.DiveSpeed / math.max(0.6, normal.Y)))
 			character:SetAttribute(
 				"Landing",
 				if dot < -0.65
@@ -150,11 +172,15 @@ local function stepPlayer(player: Player, dt: number)
 			boost = 0
 			stance = "Slide"
 			direction = move.Unit
-			tac = cfg.TacDuration
-		elseif crouch then
+			if restore <= 1e-6 then
+				tac = cfg.TacDuration
+				restore = cfg.SlideRestoreCooldown
+			end
+		elseif crouch and not running then
 			stance = if stance == "Crouch" then "Walk" else "Crouch"
 		end
 	end
+	character:SetAttribute("SlideRestore", restore)
 	character:SetAttribute("DiveRecovery", recovery)
 	character:SetAttribute("DropLeft", drop)
 	stance = Posture.apply(character, humanoid, root, old, stance, dt)
@@ -197,7 +223,7 @@ local function stepPlayer(player: Player, dt: number)
 	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
 	local launch, airborne, carry, rebound =
 		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
-	local momentum = character:GetAttribute("Momentum") or flat
+	local momentum = previous
 	local incoming = momentum
 	if stance == "Slide" then
 		-- Плавный набор скорости из текущего бега, затем плавное торможение.
@@ -208,7 +234,10 @@ local function stepPlayer(player: Player, dt: number)
 		local progress = math.clamp(timer / cfg.SlideDuration, 0, 1)
 		local ramp = math.min(1, progress * 8)
 		local ease = progress ^ 2 * (3 - 2 * progress)
-		momentum = direction * (entry + (cfg.SlideStart - entry) * ramp + (cfg.SlideEnd - cfg.SlideStart) * ease)
+		local slope = 1 + math.clamp(normal:Dot(direction) * cfg.SlopeFactor, -0.3, 0.3)
+		momentum = direction
+			* (entry + (cfg.SlideStart - entry) * ramp + (cfg.SlideEnd - cfg.SlideStart) * ease)
+			* slope
 	elseif stance == "Dive" then
 		momentum = direction * cfg.DiveSpeed
 		velocity += Vector3.yAxis * ((workspace.Gravity - cfg.DiveGravity) * dt)
@@ -237,15 +266,16 @@ local function stepPlayer(player: Player, dt: number)
 		if launch then
 			if rebound and not slideJump and incoming.Magnitude > 0.1 then
 				-- На быстром отскоке продолжаем предыдущую траекторию даже при ADS.
-				local previous = character:GetAttribute("TakeoffSpeed") or incoming.Magnitude
-				momentum = incoming.Unit * math.min(incoming.Magnitude, previous * carry)
+				local takeoff = character:GetAttribute("TakeoffSpeed") or incoming.Magnitude
+				momentum = incoming.Unit * math.min(incoming.Magnitude, takeoff * carry)
 			else
 				momentum *= carry
 			end
 			character:SetAttribute("TakeoffSpeed", momentum.Magnitude / carry)
 			-- Поправка на интегрирование физики в течение первого шага.
 			local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
-			velocity = Vector3.yAxis * (4 * cfg.JumpHeight / cfg.JumpTime - gravity * dt * 0.35)
+			local climb = math.max(0, -momentum:Dot(normal) / math.max(0.6, normal.Y))
+			velocity = Vector3.yAxis * (4 * cfg.JumpHeight / cfg.JumpTime - gravity * dt * 0.35 + climb)
 		end
 	else
 		local cap = math.max(3, momentum.Magnitude)
@@ -254,6 +284,26 @@ local function stepPlayer(player: Player, dt: number)
 			momentum = momentum.Unit * cap
 		end
 	end
+	-- На подъёме штатный контроллер прижимает тело к склону до отрыва.
+	-- На короткой фазе отрыва поддерживаем расчётную вертикальную скорость.
+	local lift = character:GetAttribute("LiftTime") or 0
+	if launch or (stance == "Dive" and old ~= "Dive") then
+		lift = if normal.Y < 0.995 then 0.12 else 0
+	elseif lift > 0 and (airborne or stance == "Dive") then
+		local headroom = workspace:Raycast(root.Position, Vector3.yAxis * 2.6, Contacts.params(character))
+		if not headroom then
+			velocity = Vector3.yAxis * (character:GetAttribute("LiftSpeed") or velocity.Y)
+		else
+			lift = 0
+		end
+	else
+		lift = 0
+	end
+	character:SetAttribute("LiftTime", math.max(0, lift - dt))
+	if lift > 0 then
+		local g = if airborne then 8 * cfg.JumpHeight / cfg.JumpTime ^ 2 else cfg.DiveGravity
+		character:SetAttribute("LiftSpeed", velocity.Y - g * dt)
+	end
 	-- Меняем ускорение только в обычном прыжке, не трогаем общую гравитацию и нырок.
 	if airborne then
 		local gravity = 8 * cfg.JumpHeight / cfg.JumpTime ^ 2
@@ -261,8 +311,11 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	-- Удерживаем обе горизонтальные оси между шагами симуляции. Вертикаль
 	-- остаётся у физики Roblox, поэтому ограничение не прижимает к земле.
+	if wall then
+		momentum -= wall * math.min(0, momentum:Dot(wall))
+	end
 	local lock = root:FindFirstChild("TravelLock")
-	local locked = stance == "Slide" or stance == "Dive" or drop > 0
+	local locked = stance == "Slide" or (stance == "Dive" and direction.Magnitude > 0) or drop > 0
 	if lock and lock:IsA("LinearVelocity") then
 		if locked then
 			lock.PlaneVelocity = Vector2.new(momentum.X, momentum.Z)
