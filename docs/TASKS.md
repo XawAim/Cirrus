@@ -74,8 +74,8 @@
 - 2.2.1–2.2.2 — на проверке: Siph, `feat/siph-view-arms`, `42082df`: блоки и хват M4A1 проверены численно, нужен просмотр в Studio (снимки показали только интерфейс).
 - 2.2.3 — готово: Siph, `23c5540`: поза TacSprint принята.
 - 2.2.4–2.2.8 — свободно: вид оперативника, аксессуары, отдельный FOV, F4 и проверка движения.
-- 2.3 — в работе: Siph, `feat/siph-shooting-range`: `src/server/ShootingRange.server.luau`, `src/shared/Config/Combat.luau`.
-- 2.4 — свободно: режимы огня, темп и боезапас.
+- 2.3 — готово: Siph, `e0b898d`: стрельбище и манекены в Studio.
+- 2.4 — в работе: Siph, `feat/siph-shooting-range`: `src/shared/{Simulation,Config/InputConfig,Config/M4A1,Weapons/FireControl}.luau`, `src/client/{TestView.client,WeaponHud.client,FireTest.client}.luau`, `src/server/FireTest.server.luau`, `tests/FireControl.luau`.
 - 2.5 — свободно: попадания, урон, регенерация и смерть.
 - 2.6 — свободно: отдача, возврат и разброс.
 - 2.7 — свободно: прицеливание, камера и движение.
