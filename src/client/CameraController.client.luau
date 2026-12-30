@@ -12,6 +12,13 @@ local config = require(
 local localPlayer = Players.LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local recoil = require(script.Parent:WaitForChild("Recoil"))
+local Aim = require(game:GetService("ReplicatedStorage").Shared.Weapons.Aim)
+-- Измеряем только поворот штатной камеры, до наклона, отдачи и тряски.
+local beforeInput: CFrame? = nil
+RunService:BindToRenderStep("CirrusBeforeLook", Enum.RenderPriority.Camera.Value - 1, function()
+	local camera = workspace.CurrentCamera
+	beforeInput = if camera and settings.inputScale ~= 1 then camera.CFrame else nil
+end)
 local input = game:GetService("UserInputService")
 local menus = game:GetService("GuiService")
 local function updateCursor()
@@ -58,6 +65,15 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		or camera.CameraSubject ~= h
 	then
 		return
+	end
+	local start = beforeInput
+	if start and camera.CameraType == Enum.CameraType.Custom then
+		local pitch, yaw = start:ToOrientation()
+		local x, y, z = camera.CFrame:ToOrientation()
+		local scale = settings.inputScale
+		local limited = math.clamp(Aim.rotation(pitch, x, scale), -math.rad(80), math.rad(80))
+		camera.CFrame = CFrame.new(camera.CFrame.Position)
+			* CFrame.fromOrientation(limited, Aim.rotation(yaw, y, scale), z)
 	end
 	local state = c:GetAttribute("MovementStance") or "Walk"
 	if settings.preview == "Slide" then

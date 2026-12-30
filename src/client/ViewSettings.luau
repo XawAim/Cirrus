@@ -26,6 +26,8 @@ local settings = {
 	slot = 1,
 	open = false,
 	preview = "",
+	viewAim = 0,
+	inputScale = 1,
 	changed = Instance.new("BindableEvent"),
 }
 

@@ -21,6 +21,7 @@ local Slots = require(script.Parent.Weapons.Slots)
 local FireControl = require(script.Parent.Weapons.FireControl)
 local WeaponState = require(script.Parent.Weapons.WeaponState)
 local Accuracy = require(script.Parent.Weapons.Accuracy)
+local Aim = require(script.Parent.Weapons.Aim)
 
 local Simulation = {}
 local isBound = false
@@ -48,12 +49,7 @@ end
 local function updateAccuracy(root: BasePart, stance: string, aim: boolean, dt: number)
 	local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
 	local cfg = rifle.Accuracy
-	local duration = if not aim
-		then rifle.Aim.ExitMs
-		elseif stance == "Slide" then rifle.Aim.SlideMs
-		else rifle.Aim.EnterMs
-	local ads = root:GetAttribute("AimProgress") or 0
-	ads = math.clamp(ads + (if aim then 1 else -1) * dt * 1000 / duration, 0, 1)
+	local ads = Aim.progress(rifle.Aim, root:GetAttribute("AimProgress") or 0, aim, stance, dt)
 	local age = math.min(1, (root:GetAttribute("ShotAge") or 1) + dt)
 	local bloom = Accuracy.decay(cfg, root:GetAttribute("Bloom") or 0, age, dt)
 	root:SetAttribute("ShotAge", age)
@@ -142,7 +138,22 @@ local function stepPlayer(player: Player, dt: number)
 		character:SetAttribute("Aiming", false)
 	end
 	local rifle = loadout[slot]
+	local toggle = root:GetAttribute("ToggleAim") == true
+	local modeChanged = pressed(character, context, "ToggleAimMode")
+	if modeChanged then
+		toggle = not toggle
+		root:SetAttribute("ToggleAim", toggle)
+	end
+	local aimTap = pressed(character, context, "Aim")
+	local aim = Aim.intent(
+		toggle,
+		character:GetAttribute("Aiming") == true,
+		isActionPressed(context, "Aim"),
+		aimTap,
+		equip > 0 or stance == "Mantle" or modeChanged
+	)
 	if stance == "Mantle" then
+		character:SetAttribute("Aiming", false)
 		updateAccuracy(root, stance, false, dt)
 		Mantle.step(character, root, humanoid, dt)
 		return
@@ -152,7 +163,6 @@ local function stepPlayer(player: Player, dt: number)
 	local slideJump = false
 	local recovery = math.max(0, (character:GetAttribute("DiveRecovery") or 0) - dt)
 	local drop = math.max(0, (character:GetAttribute("DropLeft") or 0) - dt)
-	local aim = equip <= 0 and isActionPressed(context, "Aim")
 	local modeIndex = root:GetAttribute("FireMode") or 1
 	if pressed(character, context, "FireMode") and equip <= 0 and #rifle.Modes > 1 then
 		modeIndex = modeIndex % #rifle.Modes + 1
@@ -168,12 +178,21 @@ local function stepPlayer(player: Player, dt: number)
 	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
 	local cooldown = character:GetAttribute("FireDelay") or 0
 	local pending = character:GetAttribute("QueuedShot") == true
+	local sprintDelay = math.max(0, (root:GetAttribute("SprintFireLeft") or 0) - dt)
+	if equip > 0 then
+		sprintDelay = 0
+	end
 	if (aim or (fire and reload <= 0 and magazine > 0)) and (stance == "Sprint" or stance == "TacSprint") then
 		local delayMs = if stance == "Sprint" then rifle.SprintToFireMs.Sprint else rifle.SprintToFireMs.TacSprint
-		cooldown = math.max(cooldown, delayMs / 1000 + dt)
-		pending = fire
+		sprintDelay = delayMs / 1000
 		stance = "Walk"
 	end
+	-- Короткое нажатие после начала ADS из спринта ждёт только остаток задержки.
+	if sprintDelay > 1e-6 then
+		cooldown = math.max(cooldown, sprintDelay + dt)
+		pending = pending or fire
+	end
+	root:SetAttribute("SprintFireLeft", sprintDelay)
 	local boost = math.max(0, (character:GetAttribute("Boost") or 0) - dt)
 	local timer = (character:GetAttribute("MoveTime") or 0) + dt
 	local direction = character:GetAttribute("LockedDir") or Vector3.zero
@@ -362,9 +381,7 @@ local function stepPlayer(player: Player, dt: number)
 		tac = cfg.TacDuration
 	end
 	local speed = (cfg.Speeds[stance] or 0) * (if stance == "TacSprint" and boost > 0 then cfg.CancelBoost else 1)
-	if aim then
-		speed *= rifle.AimSpeed
-	end
+	speed *= 1 + (rifle.AimSpeed - 1) * Aim.blend(root:GetAttribute("AimProgress") or 0)
 	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
 	local launch, airborne, carry, rebound =
 		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)

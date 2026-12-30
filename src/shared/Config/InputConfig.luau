@@ -14,6 +14,7 @@ local InputConfig = {
 		Leap = { Enum.KeyCode.Space },
 		Prone = { Enum.KeyCode.X },
 		Aim = { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 },
+		ToggleAimMode = { Enum.KeyCode.L, Enum.KeyCode.DPadUp },
 		Fire = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 },
 		FireMode = { Enum.KeyCode.V, Enum.KeyCode.DPadLeft },
 		Primary = { Enum.KeyCode.One },

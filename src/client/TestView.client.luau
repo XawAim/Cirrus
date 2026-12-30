@@ -88,13 +88,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	arms.Parent = camera
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
-	if preview == "" and root then
-		ads = root:GetAttribute("AimProgress") or 0
-	else
-		local target = if preview == "ADS" then 1 else 0
-		local duration = (if target == 1 then rifle.Aim.EnterMs else rifle.Aim.ExitMs) / 1000
-		ads += math.clamp(target - ads, -dt / duration, dt / duration)
-	end
+	ads = settings.viewAim
 	dot.Visible = ads == 0
 		and state ~= "Mantle"
 		and not settings.open
