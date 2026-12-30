@@ -74,7 +74,7 @@
 - 2.2.1–2.2.2 — на проверке: Siph, `feat/siph-view-arms`, `42082df`: блоки и хват M4A1 проверены численно, нужен просмотр в Studio (снимки показали только интерфейс).
 - 2.2.3 — готово: Siph, `23c5540`: поза TacSprint принята.
 - 2.2.4–2.2.6, 2.2.8 — свободно: вид оперативника, аксессуары, отдельный FOV и проверка движения.
-- 2.2.7 — в работе: Siph, `feat/siph-m19-tuner`: F4 для M19 и независимая настройка рук. `src/client/{ViewSettings,TestView.client,ViewmodelTuner.client,WeaponModel}.luau`, `src/shared/Config/M19View.luau`, `docs/WEAPON_DESIGN.md`.
+- 2.2.7 — на проверке: Siph, `e565b22`, `feat/siph-m19-tuner`: отдельные профили M19 и M4A1, хват обеих рук и экспорт. Нужна визуальная проверка в Play.
 - 2.3 — готово: Siph, `e0b898d`: стрельбище и манекены в Studio.
 - 2.4 — готово: Siph, `0542c0d`: Auto/Semi, 30/90, временная перезарядка, HUD и CirrusFire.
 - 2.5 — готово: Siph, `7bd7204`: серверные попадания, 200 HP, регенерация, смерть и возрождение. Проверены CirrusFire и CirrusDuel.
