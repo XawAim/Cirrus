@@ -18,6 +18,11 @@ for _, stance in { "TacSprint", "Dive", "Mantle", "Mount", "Unknown" } do
 	assert(not Weapon.beginReload(a, stance, false), "blocked: " .. stance)
 end
 assert(not Weapon.beginReload(a, "Walk", true), "airborne")
+assert(Weapon.beginReload(a, "Slide", true), "slide height change must not block reload")
+assert(Weapon.canContinueReload("Slide"), "reload through slide")
+assert(Weapon.canContinueReload("Walk") and Weapon.canContinueReload("Sprint"), "jump and slide jump")
+assert(not Weapon.canContinueReload("Dive") and not Weapon.canContinueReload("TacSprint"), "restricted states")
+Weapon.cancelReload(a)
 for _, stance in { "Walk", "Sprint", "Slide", "Prone", "Crouch" } do
 	assert(Weapon.beginReload(a, stance, false), "allowed: " .. stance)
 	assert(not Weapon.canTacSprint(a) and a.Reloading and not Weapon.canFire(a), "reload takes priority")

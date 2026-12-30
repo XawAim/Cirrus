@@ -61,14 +61,42 @@ local function start()
 		drive:Disconnect()
 		move:Fire(Vector2.zero)
 	else
+		local reloadCase = root:GetAttribute("ReloadCase")
+		local reload = if reloadCase then binding(ctx:WaitForChild("Reload")) else nil
+		if reload then
+			local fire = binding(ctx:WaitForChild("Fire"))
+			untilTime(0.15)
+			fire:Fire(true)
+			untilTime(0.36)
+			fire:Fire(false)
+		end
 		untilTime(0.65)
 		sprint:Fire(true)
 		untilTime(0.9)
 		sprint:Fire(false)
+		if reload and reloadCase == 1 then
+			untilTime(1.1)
+			reload:Fire(true)
+			untilTime(1.25)
+			reload:Fire(false)
+		end
 		untilTime(1.45)
 		slide:Fire(true)
+		if reload and reloadCase == 2 then
+			untilTime(1.54)
+			reload:Fire(true)
+			untilTime(1.67)
+			reload:Fire(false)
+		end
 		untilTime(1.7)
 		slide:Fire(false)
+		if reload then
+			local jump = binding(ctx:WaitForChild("Leap"))
+			untilTime(if reloadCase == 1 then 2.44 else 1.95)
+			jump:Fire(true)
+			task.wait(0.12)
+			jump:Fire(false)
+		end
 		untilTime(3.1)
 		drive:Disconnect()
 		move:Fire(Vector2.zero)

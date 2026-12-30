@@ -19,6 +19,7 @@ local Mantle = require(script.Parent.Mantle)
 local weapon = require(script.Parent.Config.TestWeapon)
 local rifle = require(script.Parent.Config.M4A1)
 local FireControl = require(script.Parent.Weapons.FireControl)
+local WeaponState = require(script.Parent.Weapons.WeaponState)
 local Accuracy = require(script.Parent.Weapons.Accuracy)
 
 local Simulation = {}
@@ -277,9 +278,8 @@ local function stepPlayer(player: Player, dt: number)
 	if reload > 0 and stance == "TacSprint" then
 		stance = "Sprint"
 	end
-	local canReload = grounded and stance ~= "TacSprint" and stance ~= "Dive" and stance ~= "Mantle"
 	if reload > 0 then
-		if reloadTap or not canReload then
+		if reloadTap or not WeaponState.canContinueReload(stance) then
 			reload = 0
 			if reloadTap and magazine == 0 then
 				root:SetAttribute("AutoReloadPaused", true)
@@ -291,7 +291,7 @@ local function stepPlayer(player: Player, dt: number)
 			end
 		end
 	elseif
-		canReload
+		WeaponState.canStartReload(stance, not grounded)
 		and reserve > 0
 		and magazine < rifle.MagazineSize
 		and (reloadTap or (magazine == 0 and autoReload))

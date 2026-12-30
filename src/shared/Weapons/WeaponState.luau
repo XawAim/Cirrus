@@ -56,8 +56,17 @@ end
 local allowed: { [string]: boolean } = { Walk = true, Sprint = true, Crouch = true, Prone = true, Slide = true }
 table.freeze(allowed)
 
+function WeaponState.canContinueReload(stance: string): boolean
+	return allowed[stance] == true
+end
+
+function WeaponState.canStartReload(stance: string, airborne: boolean): boolean
+	-- Во время смены высоты при слайде проверка контакта с полом нестабильна.
+	return WeaponState.canContinueReload(stance) and (stance == "Slide" or not airborne)
+end
+
 function WeaponState.beginReload(state: State, stance: string, airborne: boolean): boolean
-	if state.Reloading or airborne or not allowed[stance] then
+	if state.Reloading or not WeaponState.canStartReload(stance, airborne) then
 		return false
 	end
 	if state.Stage == "Ready" then
