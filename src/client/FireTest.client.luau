@@ -33,9 +33,15 @@ local function start()
 	end
 	waitUntil(-1)
 	local camera = workspace.CurrentCamera :: Camera
-	local pos = root.Position + Vector3.yAxis * 1.5
+	if root:GetAttribute("TestVictim") then
+		return
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(pos, Vector3.new(pos.X, 3.875, root:GetAttribute("TargetZ")))
+	local run = game:GetService("RunService")
+	run:BindToRenderStep("FireTestCamera", Enum.RenderPriority.Camera.Value + 3, function()
+		local pos = root.Position + Vector3.yAxis * 1.5
+		camera.CFrame = CFrame.lookAt(pos, root:GetAttribute("TestTarget"))
+	end)
 	waitUntil(0)
 	mode:Fire(true)
 	waitUntil(0.12)
@@ -44,13 +50,16 @@ local function start()
 	fire:Fire(true)
 	waitUntil(0.8)
 	fire:Fire(false)
-	waitUntil(1.3)
+	local pause = if workspace:GetAttribute("FireTestDuel") then 10 else 0
+	waitUntil(1.3 + pause)
 	mode:Fire(true)
-	waitUntil(1.45)
+	waitUntil(1.45 + pause)
 	mode:Fire(false)
-	waitUntil(1.7)
+	waitUntil(1.7 + pause)
 	fire:Fire(true)
-	waitUntil(4.25)
+	waitUntil(4.25 + pause)
+	fire:Fire(false)
+	waitUntil(4.4 + pause)
 	fire:Fire(false)
 end
 workspace:GetAttributeChangedSignal("FireTestReady"):Connect(start)

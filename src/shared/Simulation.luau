@@ -22,6 +22,8 @@ local FireControl = require(script.Parent.Weapons.FireControl)
 
 local Simulation = {}
 local isBound = false
+type ShotHandler = (Player, Model, BasePart) -> ()
+local resolveShot: ShotHandler? = nil
 
 local function isActionPressed(context: Instance, actionName: string): boolean
 	local action = context:FindFirstChild(actionName)
@@ -54,7 +56,7 @@ local function stepPlayer(player: Player, dt: number)
 	end
 
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
+	if not root or not root:IsA("BasePart") or root:GetAttribute("Health") == 0 then
 		return
 	end
 	local cfg = MovementConfig
@@ -276,6 +278,9 @@ local function stepPlayer(player: Player, dt: number)
 	if shot then
 		magazine -= 1
 		character:SetAttribute("TestShots", (character:GetAttribute("TestShots") or 0) + 1)
+		if resolveShot then
+			resolveShot(player, character, root)
+		end
 		pending = false
 	end
 	root:SetAttribute("Magazine", magazine)
@@ -435,11 +440,12 @@ local function step(dt: number)
 	end
 end
 
-function Simulation.Initialize()
+function Simulation.Initialize(onShot: ShotHandler?)
 	if isBound then
 		return
 	end
 
+	resolveShot = onShot
 	-- BindToSimulation работает только при включённом фиксированном шаге симуляции,
 	-- а он включается вместе с Workspace.AuthorityMode = Server. Свойство
 	-- UseFixedSimulation скриптам не видно, поэтому пробуем привязаться и ловим ошибку.

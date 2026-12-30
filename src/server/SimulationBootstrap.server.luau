@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InputConfig = require(Shared:WaitForChild("Config"):WaitForChild("InputConfig"))
 local InputSetup = require(Shared:WaitForChild("InputSetup"))
 local Simulation = require(Shared:WaitForChild("Simulation"))
+local Combat = require(script.Parent.Combat)
 
 local function prepareCharacter(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
@@ -49,4 +50,5 @@ for _, player in Players:GetPlayers() do
 	giveInputContext(player)
 end
 
-Simulation.Initialize()
+Combat.start()
+Simulation.Initialize(Combat.shoot)

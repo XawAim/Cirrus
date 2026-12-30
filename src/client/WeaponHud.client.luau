@@ -25,8 +25,33 @@ local ammo = text("Ammo", 30, 26)
 local status = text("Status", 65, 14)
 local controls = text("Controls", 10, 12)
 controls.Text = "V  РЕЖИМ     R  ПЕРЕЗАРЯДКА"
+local feedback = text("Hit", 92, 15)
+feedback.TextColor3 = Color3.fromRGB(255, 189, 110)
+local zones: { [string]: string } = {
+	Head = "ГОЛОВА",
+	UpperTorso = "ГРУДЬ",
+	LowerTorso = "ЖИВОТ",
+	Arms = "РУКА",
+	Legs = "НОГА",
+}
 local function setup(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart")
+	feedback.Text = ""
+	root:GetAttributeChangedSignal("HitCount"):Connect(function()
+		if character ~= player.Character then
+			return
+		end
+		local id = root:GetAttribute("HitCount")
+		local hp = root:GetAttribute("HitHp") or -1
+		local zone = zones[root:GetAttribute("HitZone")] or "ПОПАДАНИЕ"
+		local result = if root:GetAttribute("HitKill") then "ЦЕЛЬ ПОРАЖЕНА" else zone
+		feedback.Text = if hp >= 0 then `{result}   −{root:GetAttribute("HitDamage")}   /   {hp} HP` else result
+		task.delay(1.25, function()
+			if player.Character == character and root:GetAttribute("HitCount") == id then
+				feedback.Text = ""
+			end
+		end)
+	end)
 	local function update()
 		if character ~= player.Character then
 			return
