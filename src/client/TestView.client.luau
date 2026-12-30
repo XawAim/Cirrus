@@ -10,21 +10,22 @@ local configs = { require(shared.Config.TestWeapon), require(shared.Config.M19Vi
 local views: { [number]: WeaponModel.Rig } = {}
 for i, config in configs do
 	task.spawn(function()
-		local rig =
-			WeaponModel.create(loadout[i].Id, config, if i == 1 then settings.values.ViewScale else config.ViewScale)
+		local rig = WeaponModel.create(loadout[i].Id, config, settings.profiles[i].values.ViewScale)
 		if rig then
+			rig.resize(settings.profiles[i].values.ViewScale, settings.grips(i))
 			views[i] = rig
 		end
 	end)
 end
 local arms, poseArms = require(script.Parent:WaitForChild("ViewArms")).new()
 settings.changed.Event:Connect(function()
-	if views[1] then
-		views[1].resize(settings.values.ViewScale)
+	local slot = settings.slot
+	if views[slot] then
+		views[slot].resize(settings.profiles[slot].values.ViewScale, settings.grips(slot))
 	end
 end)
 local active = 1
-local pose = settings.poses.Hip
+local pose = settings.profiles[1].poses.Hip
 local tacBlend = 0
 local previousView: CFrame? = nil
 local lag = Vector2.zero
@@ -57,11 +58,12 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local c = player.Character
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	local root = c and c:FindFirstChild("HumanoidRootPart")
-	local slot = if settings.open then 1 else (root and root:GetAttribute("WeaponSlot")) or 1
+	local slot = if settings.open then settings.slot else (root and root:GetAttribute("WeaponSlot")) or 1
 	local rig = views[slot]
 	local cfg = configs[slot]
 	local rifle = loadout[slot]
-	local poses = if slot == 1 then settings.poses else cfg
+	local poses = settings.profiles[slot].poses
+	local values = settings.profiles[slot].values
 	if slot ~= active then
 		if views[active] then
 			views[active].model.Parent = nil
@@ -74,7 +76,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 			rig.model.Parent = nil
 		end
 		arms.Parent = nil
-		pose, tacBlend, ads = settings.poses.Hip, 0, 0
+		pose, tacBlend, ads = poses.Hip, 0, 0
 		previousView = nil
 		lag = Vector2.zero
 		dot.Visible = false
@@ -108,8 +110,8 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	if preview ~= "" then
 		speed = if preview == "Sprint" then 1.5 elseif preview == "TacSprint" then 1.85 else 0
 	end
-	phase += dt * (2 + speed * 6) * settings.values.SwaySpeed
-	local sway = settings.values.Sway * (0.16 + speed) * (1 - ads * 0.93)
+	phase += dt * (2 + speed * 6) * values.SwaySpeed
+	local sway = values.Sway * (0.16 + speed) * (1 - ads * 0.93)
 	local hip = poses.Hip
 	if state == "TacSprint" or state == "Sprint" then
 		hip = if state == "Sprint" then poses.Sprint else poses.TacSprint

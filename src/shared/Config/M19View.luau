@@ -4,6 +4,8 @@ return table.freeze({
 	ModelPath = { "Assets", "Weapons", "M19", "M19_Papa320" },
 	Length = 0.96,
 	ViewScale = 1,
+	Sway = 0.064,
+	SwaySpeed = 0.76,
 	SightHinges = {} :: { [string]: Vector3 },
 	Sight = Vector3.new(0.287, 0.2715, -0.00091),
 	RightGrip = Vector3.new(0.236, -0.085, -0.082),

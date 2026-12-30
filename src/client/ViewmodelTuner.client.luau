@@ -19,6 +19,14 @@ local axes = {
 	spec("Yaw", "Поворот   ·   Y°", -89, 89, 2),
 	spec("Roll", "Крен   ·   Z°", -180, 180, 2),
 }
+local grips = {
+	spec("LX", "Левая   ·   вправо", -0.25, 0.25, 4),
+	spec("LY", "Левая   ·   вверх", -0.25, 0.25, 4),
+	spec("LZ", "Левая   ·   к дулу", -0.35, 0.35, 4),
+	spec("RX", "Правая   ·   вправо", -0.25, 0.25, 4),
+	spec("RY", "Правая   ·   вверх", -0.25, 0.25, 4),
+	spec("RZ", "Правая   ·   к дулу", -0.35, 0.35, 4),
+}
 local general = {
 	spec("ViewScale", "Масштаб оружия", 0.5, 1.6, 3),
 	spec("Sway", "Покачивание   ·   амплитуда", 0, 0.15, 3),
@@ -44,28 +52,40 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 fit()
 ui.box(panel, "Accent", 0, 0, 364, 3, ui.accent)
-ui.label(panel, "M4A1   /   VIEWMODEL", 16, 12, 265, 17, ui.ink)
-ui.label(panel, "STUDIO     •     настройки на время Play", 16, 34, 294, 12, ui.muted)
+local selectors: { TextButton } = {}
+local exportPanel = ui.box(panel, "ExportPanel", 0, 58, 364, 434, ui.panel)
+exportPanel.Visible = false
+exportPanel.ZIndex = 4
+ui.label(panel, "Только на время Play", 16, 37, 260, 12, ui.muted)
 local page = "Hip"
+local gripPose = "Hip"
 local preview = true
 local slidePreview = false
 local tabs: { [string]: TextButton } = {}
 local rows = {}
 local function values(): { [string]: number }
+	local profile = settings.profiles[settings.slot]
 	if page == "General" then
-		return settings.values
+		local v = table.clone(profile.values)
+		v.SlideEyes, v.DefaultFov = settings.values.SlideEyes, settings.values.DefaultFov
+		return v
+	elseif page == "Grip" then
+		return profile.values
 	end
-	local cf = settings.poses[page]
+	local cf = profile.poses[page]
 	local rx, ry, rz = cf:ToEulerAnglesXYZ()
 	return { X = cf.X, Y = cf.Y, Z = -cf.Z, Pitch = math.deg(rx), Yaw = math.deg(ry), Roll = math.deg(rz) }
 end
 local function write(key: string, n: number)
-	if page == "General" then
+	local profile = settings.profiles[settings.slot]
+	if key == "SlideEyes" or key == "DefaultFov" then
 		settings.values[key] = n
+	elseif page == "General" or page == "Grip" then
+		profile.values[key] = n
 	else
 		local v = values()
 		v[key] = n
-		settings.poses[page] = CFrame.new(v.X, v.Y, -v.Z)
+		profile.poses[page] = CFrame.new(v.X, v.Y, -v.Z)
 			* CFrame.Angles(math.rad(v.Pitch), math.rad(v.Yaw), math.rad(v.Roll))
 	end
 	settings.changed:Fire()
@@ -77,25 +97,47 @@ local function updatePreview()
 	settings.preview = if not settings.open
 		then ""
 		elseif page == "General" then (if slidePreview then "Slide" else "")
+		elseif page == "Grip" then gripPose
 		elseif preview then page
 		else ""
 	settings.changed:Fire()
 end
+for slot, name in { "M4A1", "M19" } do
+	selectors[slot] = ui.button(panel, name, name, 16 + (slot - 1) * 127, 8, 122, function()
+		exportPanel.Visible = false
+		settings.slot = slot
+		updatePreview()
+	end)
+end
 local toggle = ui.button(panel, "Preview", "", 16, 96, 332, function()
 	if page == "General" then
 		slidePreview = not slidePreview
+	elseif page == "Grip" then
+		gripPose = if gripPose == "Hip" then "ADS" else "Hip"
 	else
 		preview = not preview
 	end
 	updatePreview()
 end)
-for i, name in { "Hip", "ADS", "Sprint", "TacSprint", "General" } do
-	local titles = { "Бедро", "ADS", "Бег", "Так. бег", "Общие" }
-	tabs[name] = ui.button(panel, name, titles[i], 16 + (i - 1) * 67, 61, 64, function()
+for i, name in { "Hip", "ADS", "Sprint", "TacSprint", "Grip", "General" } do
+	local titles = { "Бедро", "ADS", "Бег", "Так. бег", "Хват", "Общие" }
+	tabs[name] = ui.button(panel, name, titles[i], 16 + (i - 1) * 56, 61, 52, function()
+		if name == "Grip" then
+			gripPose = if page == "ADS" then "ADS" else "Hip"
+		end
 		page = name
 		updatePreview()
 	end)
 end
+local resetCamera = ui.button(
+	panel,
+	"ResetCamera",
+	"Сброс камеры для обоих стволов",
+	16,
+	382,
+	332,
+	settings.resetCamera
+)
 local function refresh()
 	if not settings.open then
 		return
@@ -103,12 +145,22 @@ local function refresh()
 	for name, b in tabs do
 		ui.select(b, name == page)
 	end
+	for slot, b in selectors do
+		ui.select(b, slot == settings.slot)
+	end
 	local isGeneral = page == "General"
+	resetCamera.Visible = isGeneral
 	local active = if isGeneral then slidePreview else preview
 	toggle.Text = (if isGeneral then "Камера слайда" else "Предпросмотр позы")
 		.. (if active then "   •   ВКЛ" else "   •   ВЫКЛ")
 	toggle.TextColor3 = if active then ui.accent else ui.muted
-	local fields = if isGeneral then general else axes
+	if page == "Grip" then
+		toggle.Text = if gripPose == "ADS"
+			then "Хват в ADS   →   от бедра"
+			else "Хват от бедра   →   ADS"
+		toggle.TextColor3 = ui.accent
+	end
+	local fields = if isGeneral then general elseif page == "Grip" then grips else axes
 	local v = values()
 	for i, show in rows do
 		local field = fields[i]
@@ -117,10 +169,7 @@ local function refresh()
 end
 settings.changed.Event:Connect(refresh)
 ui.box(panel, "Divider", 16, 429, 332, 1, ui.field)
-ui.button(panel, "Reset", "Сбросить всё", 16, 445, 140, settings.reset)
-local exportPanel = ui.box(panel, "ExportPanel", 0, 58, 364, 434, ui.panel)
-exportPanel.Visible = false
-exportPanel.ZIndex = 4
+ui.button(panel, "Reset", "Сброс оружия", 16, 445, 140, settings.reset)
 local text = Instance.new("TextBox")
 text.Name = "Config"
 text.MultiLine = true
@@ -131,7 +180,7 @@ text.BackgroundColor3 = ui.field
 text.BorderSizePixel = 0
 text.TextXAlignment = Enum.TextXAlignment.Left
 text.TextYAlignment = Enum.TextYAlignment.Top
-text.TextSize = 13
+text.TextSize = 12
 text.Font = Enum.Font.Code
 text.Size = UDim2.fromOffset(332, 330)
 text.Position = UDim2.fromOffset(16, 42)
@@ -178,6 +227,8 @@ local function switch()
 	end
 	settings.open = not settings.open
 	if settings.open then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		settings.slot = (root and root:GetAttribute("WeaponSlot")) or 1
 		run:BindToRenderStep("CirrusTunerCursor", Enum.RenderPriority.Last.Value, function()
 			input.MouseBehavior = Enum.MouseBehavior.Default
 		end)

@@ -8,7 +8,7 @@ export type Rig = {
 	left: Vector3,
 	right: Vector3,
 	scale: number,
-	resize: (number) -> (),
+	resize: (number, Vector3, Vector3) -> (),
 }
 type View = {
 	read ModelPath: { string },
@@ -55,18 +55,18 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 	end
 	local baseScale = model:GetScale() * scale
 	local view = { model = model, align = CFrame.identity, left = Vector3.zero, right = Vector3.zero, scale = 0 }
-	function view.resize(value: number)
+	function view.resize(value: number, left: Vector3, right: Vector3)
+		view.left = left * scale * value
+		view.right = right * scale * value
 		if value == view.scale then
 			return
 		end
 		view.scale = value
 		model:ScaleTo(baseScale * value)
 		local sight = cfg.Sight * scale * value
-		view.left = cfg.LeftGrip * scale * value
-		view.right = cfg.RightGrip * scale * value
 		view.align = CFrame.lookAt(sight, sight - Vector3.xAxis):Inverse()
 	end
-	view.resize(factor)
+	view.resize(factor, cfg.LeftGrip, cfg.RightGrip)
 	return view
 end
 

@@ -1,29 +1,50 @@
 --!strict
 -- Настройки локальны для текущего сеанса, общие для камеры и оружия.
 local configs = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")
-local weapon = require(configs:WaitForChild("TestWeapon"))
+local weapons = { require(configs:WaitForChild("TestWeapon")), require(configs:WaitForChild("M19View")) }
 local movement = require(configs:WaitForChild("MovementConfig"))
-local poses: { [string]: CFrame } =
-	{ Hip = weapon.Hip, ADS = weapon.ADS, Sprint = weapon.Sprint, TacSprint = weapon.TacSprint }
-local defaults: { [string]: number } = {
-	ViewScale = weapon.ViewScale,
-	Sway = weapon.Sway,
-	SwaySpeed = weapon.SwaySpeed,
-	SlideEyes = movement.SlideEyes,
-	DefaultFov = movement.DefaultFov,
-}
+local function profile(slot: number)
+	local weapon = weapons[slot]
+	local poses: { [string]: CFrame } =
+		{ Hip = weapon.Hip, ADS = weapon.ADS, Sprint = weapon.Sprint, TacSprint = weapon.TacSprint }
+	local values: { [string]: number } = {
+		ViewScale = weapon.ViewScale,
+		Sway = weapon.Sway,
+		SwaySpeed = weapon.SwaySpeed,
+		LX = 0,
+		LY = 0,
+		LZ = 0,
+		RX = 0,
+		RY = 0,
+		RZ = 0,
+	}
+	return { poses = poses, values = values }
+end
 local settings = {
-	values = table.clone(defaults),
-	poses = table.clone(poses),
+	values = { SlideEyes = movement.SlideEyes, DefaultFov = movement.DefaultFov } :: { [string]: number },
+	profiles = { profile(1), profile(2) },
+	slot = 1,
 	open = false,
 	preview = "",
 	changed = Instance.new("BindableEvent"),
 }
 
 function settings.reset()
-	settings.values = table.clone(defaults)
-	settings.poses = table.clone(poses)
+	settings.profiles[settings.slot] = profile(settings.slot)
 	settings.changed:Fire()
+end
+
+function settings.resetCamera()
+	settings.values.SlideEyes = movement.SlideEyes
+	settings.values.DefaultFov = movement.DefaultFov
+	settings.changed:Fire()
+end
+
+-- Смещения от исходного хвата: вправо, вверх, к дулу. У обоих импортов дуло по -X.
+function settings.grips(slot: number): (Vector3, Vector3)
+	local v = settings.profiles[slot].values
+	local cfg = weapons[slot]
+	return cfg.LeftGrip + Vector3.new(-v.LZ, v.LY, -v.LX), cfg.RightGrip + Vector3.new(-v.RZ, v.RY, -v.RX)
 end
 
 function settings.setFov(n: number)
@@ -32,9 +53,10 @@ function settings.setFov(n: number)
 end
 
 function settings.export(): string
-	local lines = { "-- TestWeapon.luau" }
+	local p = settings.profiles[settings.slot]
+	local lines = { if settings.slot == 2 then "-- M19View.luau" else "-- TestWeapon.luau" }
 	for _, name in { "Hip", "ADS", "Sprint", "TacSprint" } do
-		local cf = settings.poses[name]
+		local cf = p.poses[name]
 		local x, y, z = cf:ToEulerAnglesXYZ()
 		table.insert(
 			lines,
@@ -50,10 +72,15 @@ function settings.export(): string
 			)
 		)
 	end
-	for _, name in { "ViewScale", "Sway", "SwaySpeed", "SlideEyes", "DefaultFov" } do
-		if name == "SlideEyes" then
-			table.insert(lines, "-- MovementConfig.luau")
-		end
+	local left, right = settings.grips(settings.slot)
+	for name, point in { LeftGrip = left, RightGrip = right } do
+		table.insert(lines, string.format("%s = Vector3.new(%.5f, %.5f, %.5f),", name, point.X, point.Y, point.Z))
+	end
+	for _, name in { "ViewScale", "Sway", "SwaySpeed" } do
+		table.insert(lines, `{name} = {p.values[name]},`)
+	end
+	table.insert(lines, "-- MovementConfig.luau")
+	for _, name in { "SlideEyes", "DefaultFov" } do
 		table.insert(lines, `{name} = {settings.values[name]},`)
 	end
 	return table.concat(lines, "\n")
