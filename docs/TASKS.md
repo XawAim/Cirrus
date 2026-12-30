@@ -86,7 +86,7 @@
 - 2.11 — свободно: компенсация задержки.
 - 2.12 — свободно: эффекты, звук и хитмаркеры.
 - 2.13 — свободно: оружие и анимации от третьего лица.
-- 2.14.1 — в работе: Siph, `feat/siph-m19`: M19 и переключение слотов. `src/shared/{Config/{InputConfig,M4A1,M19,M19View},Weapons/{Loadout,Slots},Simulation}.luau`, `src/client/{TestView.client,WeaponHud.client,Recoil,WeaponModel}.luau`, `src/server/Combat.luau`, `tests/Slots.luau`, `docs/WEAPON_DESIGN.md`.
+- 2.14.1 — на проверке: Siph, `feat/siph-m19`, `4e822e5`: M19, слоты 1/2 и Y, боезапас и серверный урон. Нужны подключение Rojo и проверка в Play. Дополнительные клиенты не открывать без согласования.
 - 2.14 — свободно: подбор, осмотр и финальные анимации смены.
 - 2.15 — свободно: упор и стены.
 - 2.16 — свободно: сетевые прогоны и баланс.
