@@ -8,13 +8,16 @@ local InputConfig = {
 
 	-- Действия и их привязки по умолчанию: клавиатура + геймпад.
 	Actions = {
-		CycleRun = { Enum.KeyCode.H },
-		ToggleCrouchMode = { Enum.KeyCode.J },
-		ToggleSlideExit = { Enum.KeyCode.K },
+		-- Состояния из F4. InputAction:Fire передаёт выбор в симуляцию без клавиш.
+		HoldSprint = {},
+		AutoSprint = {},
+		AutoTacSprint = {},
+		HoldCrouch = {},
+		LowExit = {},
+		ToggleAim = {},
 		Leap = { Enum.KeyCode.Space },
 		Prone = { Enum.KeyCode.X },
 		Aim = { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 },
-		ToggleAimMode = { Enum.KeyCode.L, Enum.KeyCode.DPadUp },
 		Fire = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 },
 		FireMode = { Enum.KeyCode.V, Enum.KeyCode.DPadLeft },
 		Primary = { Enum.KeyCode.One },

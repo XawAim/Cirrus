@@ -3,6 +3,7 @@
 local configs = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")
 local weapons = { require(configs:WaitForChild("TestWeapon")), require(configs:WaitForChild("M19View")) }
 local movement = require(configs:WaitForChild("MovementConfig"))
+local loadout = require(configs.Parent:WaitForChild("Weapons"):WaitForChild("Loadout"))
 local function profile(slot: number)
 	local weapon = weapons[slot]
 	local poses: { [string]: CFrame } =
@@ -11,6 +12,7 @@ local function profile(slot: number)
 		ViewScale = weapon.ViewScale,
 		Sway = weapon.Sway,
 		SwaySpeed = weapon.SwaySpeed,
+		Sensitivity = loadout[slot].Aim.Sensitivity,
 		LX = 0,
 		LY = 0,
 		LZ = 0,
@@ -25,6 +27,9 @@ local settings = {
 	profiles = { profile(1), profile(2) },
 	slot = 1,
 	open = false,
+	independent = false,
+	controls = { RunMode = 0, HoldCrouch = 0, LowExit = 0, ToggleAim = 0 } :: { [string]: number },
+	controlsChanged = Instance.new("BindableEvent"),
 	preview = "",
 	viewAim = 0,
 	inputScale = 1,
@@ -37,6 +42,7 @@ function settings.reset()
 end
 
 function settings.resetCamera()
+	settings.independent = false
 	settings.values.SlideEyes = movement.SlideEyes
 	settings.values.DefaultFov = movement.DefaultFov
 	settings.changed:Fire()
@@ -49,8 +55,14 @@ function settings.grips(slot: number): (Vector3, Vector3)
 	return cfg.LeftGrip + Vector3.new(-v.LZ, v.LY, -v.LX), cfg.RightGrip + Vector3.new(-v.RZ, v.RY, -v.RX)
 end
 
-function settings.setFov(n: number)
-	settings.values.DefaultFov = math.clamp(math.round(n), 80, 120)
+function settings.resetControls()
+	settings.values.DefaultFov = movement.DefaultFov
+	for name in settings.controls do
+		settings.controls[name] = 0
+	end
+	settings.independent = false
+	settings.profiles[settings.slot].values.Sensitivity = loadout[settings.slot].Aim.Sensitivity
+	settings.controlsChanged:Fire()
 	settings.changed:Fire()
 end
 
@@ -84,6 +96,12 @@ function settings.export(): string
 	table.insert(lines, "-- MovementConfig.luau")
 	for _, name in { "SlideEyes", "DefaultFov" } do
 		table.insert(lines, `{name} = {settings.values[name]},`)
+	end
+	table.insert(lines, `-- {loadout[settings.slot].Id}.Aim`)
+	table.insert(lines, `Sensitivity = {p.values.Sensitivity},`)
+	table.insert(lines, `-- Independent: {settings.independent}`)
+	for _, key in { "RunMode", "HoldCrouch", "LowExit", "ToggleAim" } do
+		table.insert(lines, `-- {key}: {settings.controls[key]}`)
 	end
 	return table.concat(lines, "\n")
 end

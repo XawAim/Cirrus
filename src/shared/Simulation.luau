@@ -24,6 +24,7 @@ local Accuracy = require(script.Parent.Weapons.Accuracy)
 local Aim = require(script.Parent.Weapons.Aim)
 
 local Simulation = {}
+local movementOptions = { "HoldCrouch", "LowExit" }
 local isBound = false
 type ShotHandler = (Player, Model, BasePart) -> ()
 local resolveShot: ShotHandler? = nil
@@ -108,19 +109,22 @@ local function stepPlayer(player: Player, dt: number)
 	local moving = move.Magnitude > 0.05
 	local prone = pressed(character, context, "Prone")
 	local old = stance
-	local mode = character:GetAttribute("RunMode") or 0
-	if pressed(character, context, "CycleRun") then
-		mode = (mode + 1) % 4
+	local mode = if isActionPressed(context, "AutoTacSprint")
+		then 3
+		elseif isActionPressed(context, "AutoSprint") then 2
+		elseif isActionPressed(context, "HoldSprint") then 1
+		else 0
+	if mode ~= (character:GetAttribute("RunMode") or 0) then
 		character:SetAttribute("RunMode", mode)
 		if stance == "Sprint" or stance == "TacSprint" then
 			stance = "Walk"
 		end
 	end
-	if pressed(character, context, "ToggleCrouchMode") then
-		character:SetAttribute("HoldCrouch", not character:GetAttribute("HoldCrouch"))
-	end
-	if pressed(character, context, "ToggleSlideExit") then
-		character:SetAttribute("LowExit", not character:GetAttribute("LowExit"))
+	for _, name in movementOptions do
+		local enabled = isActionPressed(context, name)
+		if enabled ~= (character:GetAttribute(name) == true) then
+			character:SetAttribute(name, enabled)
+		end
 	end
 	local slot = root:GetAttribute("WeaponSlot") or 1
 	local requested = Slots.select(
@@ -138,10 +142,9 @@ local function stepPlayer(player: Player, dt: number)
 		character:SetAttribute("Aiming", false)
 	end
 	local rifle = loadout[slot]
-	local toggle = root:GetAttribute("ToggleAim") == true
-	local modeChanged = pressed(character, context, "ToggleAimMode")
+	local toggle = isActionPressed(context, "ToggleAim")
+	local modeChanged = toggle ~= (root:GetAttribute("ToggleAim") == true)
 	if modeChanged then
-		toggle = not toggle
 		root:SetAttribute("ToggleAim", toggle)
 	end
 	local aimTap = pressed(character, context, "Aim")

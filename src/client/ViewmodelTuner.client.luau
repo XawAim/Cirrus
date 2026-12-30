@@ -40,24 +40,29 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 40
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
-local panel = ui.box(gui, "Panel", 16, 0, 364, 492, ui.panel)
-panel.Visible = false
-panel.AnchorPoint = Vector2.new(0, 0.5)
-panel.Position = UDim2.new(0, 16, 0.5, 0)
+local menu = ui.box(gui, "Menu", 16, 0, 500, 492, ui.panel)
+local panel = ui.box(menu, "Panel", 136, 0, 364, 492, ui.panel)
+local options = require(script.Parent:WaitForChild("ControlOptions"))(panel)
+local controlFields = { [5] = spec("Sensitivity", "Чувствительность ADS", 0.1, 2, 2), [6] = general[5] }
+menu.Visible = false
+menu.AnchorPoint = Vector2.new(0, 0.5)
+menu.Position = UDim2.new(0, 16, 0.5, 0)
 local scale = Instance.new("UIScale")
-scale.Parent = panel
+scale.Parent = menu
 local function fit()
-	scale.Scale = math.clamp(math.min((gui.AbsoluteSize.Y - 16) / 492, (gui.AbsoluteSize.X - 32) / 364), 0.5, 1)
+	scale.Scale = math.clamp(math.min((gui.AbsoluteSize.Y - 16) / 492, (gui.AbsoluteSize.X - 32) / 500), 0.5, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 fit()
-ui.box(panel, "Accent", 0, 0, 364, 3, ui.accent)
+ui.box(menu, "Accent", 0, 0, 500, 3, ui.accent).ZIndex = 2
+ui.label(menu, "НАСТРОЙКИ", 14, 14, 120, 15, ui.accent)
+ui.box(menu, "Divider", 135, 16, 1, 460, ui.field)
 local selectors: { TextButton } = {}
 local exportPanel = ui.box(panel, "ExportPanel", 0, 58, 364, 434, ui.panel)
 exportPanel.Visible = false
 exportPanel.ZIndex = 4
 ui.label(panel, "Только на время Play", 16, 37, 260, 12, ui.muted)
-local page = "Hip"
+local page = "Controls"
 local gripPose = "Hip"
 local preview = true
 local slidePreview = false
@@ -65,7 +70,7 @@ local tabs: { [string]: TextButton } = {}
 local rows = {}
 local function values(): { [string]: number }
 	local profile = settings.profiles[settings.slot]
-	if page == "General" then
+	if page == "General" or page == "Controls" then
 		local v = table.clone(profile.values)
 		v.SlideEyes, v.DefaultFov = settings.values.SlideEyes, settings.values.DefaultFov
 		return v
@@ -80,7 +85,7 @@ local function write(key: string, n: number)
 	local profile = settings.profiles[settings.slot]
 	if key == "SlideEyes" or key == "DefaultFov" then
 		settings.values[key] = n
-	elseif page == "General" or page == "Grip" then
+	elseif page == "General" or page == "Grip" or page == "Controls" then
 		profile.values[key] = n
 	else
 		local v = values()
@@ -94,7 +99,7 @@ for i = 1, 6 do
 	rows[i] = ui.slider(panel, i, write)
 end
 local function updatePreview()
-	settings.preview = if not settings.open
+	settings.preview = if not settings.open or page == "Controls"
 		then ""
 		elseif page == "General" then (if slidePreview then "Slide" else "")
 		elseif page == "Grip" then gripPose
@@ -119,9 +124,18 @@ local toggle = ui.button(panel, "Preview", "", 16, 96, 332, function()
 	end
 	updatePreview()
 end)
-for i, name in { "Hip", "ADS", "Sprint", "TacSprint", "Grip", "General" } do
-	local titles = { "Бедро", "ADS", "Бег", "Так. бег", "Хват", "Общие" }
-	tabs[name] = ui.button(panel, name, titles[i], 16 + (i - 1) * 56, 61, 52, function()
+for i, name in { "Controls", "General", "Grip", "Hip", "ADS", "Sprint", "TacSprint" } do
+	local titles = {
+		"Управление",
+		"Камера и ствол",
+		"Хват",
+		"От бедра",
+		"Прицел",
+		"Спринт",
+		"Так. спринт",
+	}
+	tabs[name] = ui.button(menu, name, titles[i], 10, 61 + (i - 1) * 39, 115, function()
+		exportPanel.Visible = false
 		if name == "Grip" then
 			gripPose = if page == "ADS" then "ADS" else "Hip"
 		end
@@ -138,6 +152,13 @@ local resetCamera = ui.button(
 	332,
 	settings.resetCamera
 )
+local reset = ui.button(panel, "Reset", "", 16, 445, 140, function()
+	if page == "Controls" then
+		settings.resetControls()
+	else
+		settings.reset()
+	end
+end)
 local function refresh()
 	if not settings.open then
 		return
@@ -149,6 +170,10 @@ local function refresh()
 		ui.select(b, slot == settings.slot)
 	end
 	local isGeneral = page == "General"
+	local controls = page == "Controls"
+	options(controls)
+	toggle.Visible = not controls
+	reset.Text = if controls then "Сброс управления" else "Сброс оружия"
 	resetCamera.Visible = isGeneral
 	local active = if isGeneral then slidePreview else preview
 	toggle.Text = (if isGeneral then "Камера слайда" else "Предпросмотр позы")
@@ -160,7 +185,7 @@ local function refresh()
 			else "Хват от бедра   →   ADS"
 		toggle.TextColor3 = ui.accent
 	end
-	local fields = if isGeneral then general elseif page == "Grip" then grips else axes
+	local fields = if controls then controlFields elseif isGeneral then general elseif page == "Grip" then grips else axes
 	local v = values()
 	for i, show in rows do
 		local field = fields[i]
@@ -169,7 +194,6 @@ local function refresh()
 end
 settings.changed.Event:Connect(refresh)
 ui.box(panel, "Divider", 16, 429, 332, 1, ui.field)
-ui.button(panel, "Reset", "Сброс оружия", 16, 445, 140, settings.reset)
 local text = Instance.new("TextBox")
 text.Name = "Config"
 text.MultiLine = true
@@ -239,7 +263,7 @@ local function switch()
 		end
 	end
 	clicks.Enabled = settings.open
-	panel.Visible = settings.open
+	menu.Visible = settings.open
 	exportPanel.Visible = false
 	slidePreview = false
 	updatePreview()
