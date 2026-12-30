@@ -19,6 +19,7 @@ local Mantle = require(script.Parent.Mantle)
 local weapon = require(script.Parent.Config.TestWeapon)
 local rifle = require(script.Parent.Config.M4A1)
 local FireControl = require(script.Parent.Weapons.FireControl)
+local Accuracy = require(script.Parent.Weapons.Accuracy)
 
 local Simulation = {}
 local isBound = false
@@ -41,6 +42,37 @@ local function pressed(c: Model, context: Instance, name: string): boolean
 		c:SetAttribute(key, down)
 	end
 	return down and not previous
+end
+
+local function updateAccuracy(root: BasePart, stance: string, aim: boolean, dt: number)
+	local cfg = rifle.Accuracy
+	local duration = if not aim
+		then rifle.Aim.ExitMs
+		elseif stance == "Slide" then rifle.Aim.SlideMs
+		else rifle.Aim.EnterMs
+	local ads = root:GetAttribute("AimProgress") or 0
+	ads = math.clamp(ads + (if aim then 1 else -1) * dt * 1000 / duration, 0, 1)
+	local age = math.min(1, (root:GetAttribute("ShotAge") or 1) + dt)
+	local bloom = Accuracy.decay(cfg, root:GetAttribute("Bloom") or 0, age, dt)
+	root:SetAttribute("ShotAge", age)
+	root:SetAttribute("AimProgress", ads)
+	root:SetAttribute("Bloom", bloom)
+end
+
+local function recordShot(root: BasePart, stance: string, seed: number)
+	local cfg = rifle.Accuracy
+	local reset = root:GetAttribute("ShotAge") >= cfg.ResetDelay
+	local index = if reset then 1 else (root:GetAttribute("Burst") or 0) + 1
+	local total = if reset then Vector2.zero else root:GetAttribute("BurstKick") or Vector2.zero
+	local rng = Random.new(seed)
+	local x, y = Accuracy.kick(cfg, stance, index, rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
+	local bloom = root:GetAttribute("Bloom")
+	local angle = Accuracy.spread(cfg, stance, bloom, root:GetAttribute("AimProgress"))
+	root:SetAttribute("ShotSpread", angle)
+	root:SetAttribute("Bloom", math.min(1, bloom + cfg.BloomPerShot))
+	root:SetAttribute("Burst", index)
+	root:SetAttribute("BurstKick", total + Vector2.new(x, y))
+	root:SetAttribute("ShotAge", 0)
 end
 
 local function stepPlayer(player: Player, dt: number)
@@ -93,6 +125,7 @@ local function stepPlayer(player: Player, dt: number)
 		character:SetAttribute("LowExit", not character:GetAttribute("LowExit"))
 	end
 	if stance == "Mantle" then
+		updateAccuracy(root, stance, false, dt)
 		Mantle.step(character, root, humanoid, dt)
 		return
 	end
@@ -101,7 +134,7 @@ local function stepPlayer(player: Player, dt: number)
 	local slideJump = false
 	local recovery = math.max(0, (character:GetAttribute("DiveRecovery") or 0) - dt)
 	local drop = math.max(0, (character:GetAttribute("DropLeft") or 0) - dt)
-	local aim = isActionPressed(context, "Aim") and stance ~= "Dive"
+	local aim = isActionPressed(context, "Aim")
 	local modeIndex = root:GetAttribute("FireMode") or 1
 	if pressed(character, context, "FireMode") then
 		modeIndex = modeIndex % #rifle.Modes + 1
@@ -109,7 +142,7 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local trigger = isActionPressed(context, "Fire")
 	local tap = pressed(character, context, "Fire")
-	local fire = (if rifle.Modes[modeIndex] == "Auto" then trigger else tap) and stance ~= "Dive"
+	local fire = if rifle.Modes[modeIndex] == "Auto" then trigger else tap
 	local magazine = root:GetAttribute("Magazine") or rifle.MagazineSize
 	local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 	local reload = root:GetAttribute("ReloadLeft") or 0
@@ -241,11 +274,6 @@ local function stepPlayer(player: Player, dt: number)
 	character:SetAttribute("DiveRecovery", recovery)
 	character:SetAttribute("DropLeft", drop)
 	stance = Posture.apply(character, humanoid, root, old, stance, dt)
-	if stance == "Dive" then
-		aim = false
-		fire = false
-		pending = false
-	end
 	if reload > 0 and stance == "TacSprint" then
 		stance = "Sprint"
 	end
@@ -275,9 +303,13 @@ local function stepPlayer(player: Player, dt: number)
 		fire, pending = false, false
 	end
 	local shot, delayLeft = FireControl.step(cooldown, dt, weapon.Interval, fire or pending)
+	updateAccuracy(root, stance, aim, dt)
 	if shot then
 		magazine -= 1
-		character:SetAttribute("TestShots", (character:GetAttribute("TestShots") or 0) + 1)
+		local count = (character:GetAttribute("TestShots") or 0) + 1
+		character:SetAttribute("TestShots", count)
+		local profile = Accuracy.stance(stance, moving, not grounded or character:GetAttribute("JumpActive") == true)
+		recordShot(root, profile, player.UserId + count * 7919)
 		if resolveShot then
 			resolveShot(player, character, root)
 		end

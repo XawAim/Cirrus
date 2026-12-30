@@ -11,6 +11,7 @@ local config = require(
 
 local localPlayer = Players.LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
+local recoil = require(script.Parent:WaitForChild("Recoil"))
 local input = game:GetService("UserInputService")
 local menus = game:GetService("GuiService")
 local function updateCursor()
@@ -104,6 +105,9 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 		jumpOffset = nil
 	end
 	camera.CFrame += Vector3.yAxis * (lastY - base)
+	if not settings.open and camera.CameraType ~= Enum.CameraType.Scriptable then
+		recoil.apply(camera, root, c:GetAttribute("TestShots") or 0, dt)
+	end
 	local lateral = math.clamp(root.AssemblyLinearVelocity:Dot(camera.CFrame.RightVector) / 18, -1, 1)
 	local lean = if state == "Slide" then -config.SlideRoll else -lateral * config.StrafeRoll
 	if c:GetAttribute("Aiming") then

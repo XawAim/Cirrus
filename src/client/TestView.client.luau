@@ -4,6 +4,7 @@ local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local cfg = require(storage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("TestWeapon"))
+local rifle = require(storage.Shared.Config.M4A1)
 local template: Instance = storage
 for _, name in cfg.ModelPath do
 	local child = template:WaitForChild(name, 10)
@@ -103,12 +104,16 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	arms.Parent = camera
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
-	local target = if preview == "ADS" or (preview == "" and c:GetAttribute("Aiming")) then 1 else 0
-	local duration = if state == "Slide" then cfg.SlideAimTime else cfg.AimTime
-	ads += math.clamp(target - ads, -dt / duration, dt / duration)
+	local root = c:FindFirstChild("HumanoidRootPart")
+	if preview == "" and root then
+		ads = root:GetAttribute("AimProgress") or 0
+	else
+		local target = if preview == "ADS" then 1 else 0
+		local duration = if target == 1 then cfg.AimTime else rifle.Aim.ExitMs / 1000
+		ads += math.clamp(target - ads, -dt / duration, dt / duration)
+	end
 	dot.Visible = ads == 0
 		and state ~= "Mantle"
-		and state ~= "Dive"
 		and not settings.open
 		and not menus.MenuIsOpen
 		and camera.CameraSubject == h
@@ -117,7 +122,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		kick = 1
 	end
 	last = shots
-	kick *= math.exp(-17 * dt)
+	kick *= math.exp(-rifle.Accuracy.VisualDecay * dt)
 	local speed = math.min((c:GetAttribute("Momentum") or Vector3.zero).Magnitude / 14, 2)
 	if preview ~= "" then
 		speed = if preview == "Sprint" then 1.5 elseif preview == "TacSprint" then 1.85 else 0
@@ -147,8 +152,8 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local offset = pose:Lerp(settings.poses.ADS, aimBlend)
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
-		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * 0.1)
-		* CFrame.Angles(kick * 0.06, 0, 0)
+		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * rifle.Accuracy.VisualBack)
+		* CFrame.Angles(math.rad(rifle.Accuracy.VisualKick) * kick * weight, 0, 0)
 		* align
 	model:PivotTo(camera.CFrame * weapon)
 	local left = weapon * leftGrip

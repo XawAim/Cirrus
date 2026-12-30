@@ -55,6 +55,12 @@ function Combat.shoot(player: Player, character: Model, root: BasePart)
 	if not (math.abs(direction.Magnitude - 1) < 0.01 and offset.Magnitude <= 4) then
 		return
 	end
+	-- GetCameraState уже включает поворот от предыдущих выстрелов и ввод игрока.
+	-- Текущая пуля получает только серверный разброс, без повторной отдачи.
+	local rng = Random.new(player.UserId + character:GetAttribute("TestShots") * 104729)
+	local angle = rng:NextNumber(0, 2 * math.pi)
+	local radius = math.tan(math.rad(root:GetAttribute("ShotSpread"))) * math.sqrt(rng:NextNumber())
+	direction = (direction + radius * (view.RightVector * math.cos(angle) + view.UpVector * math.sin(angle))).Unit
 	local filter: { Instance } = { character }
 	for _, other in players:GetPlayers() do
 		local model = other.Character

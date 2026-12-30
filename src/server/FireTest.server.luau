@@ -10,7 +10,7 @@ end
 local players = game:GetService("Players")
 local range = workspace:WaitForChild("CirrusShootingRange", 15)
 local roots: { BasePart } = {}
-local deadline = os.clock() + 40
+local deadline = os.clock() + 65
 repeat
 	task.wait(0.2)
 	table.clear(roots)
@@ -22,7 +22,7 @@ repeat
 	end
 until #roots == 2 or os.clock() > deadline
 if #roots ~= 2 or not range then
-	service:EndTest("timeout")
+	service:EndTest(`timeout: players={#players:GetPlayers()}, characters={#roots}, range={range ~= nil}`)
 	return
 end
 task.wait(2)
@@ -91,6 +91,7 @@ for i, root in roots do
 	local char = root.Parent :: Model
 	results[i].semi = char:GetAttribute("TestShots") or 0
 	results[i].firstHp = results[i].minHp
+	results[i].firstSpread = root:GetAttribute("ShotSpread")
 	results[i].ping = math.round((players:GetPlayerFromCharacter(char) :: Player):GetNetworkPing() * 1000)
 end
 task.wait(5.5)
@@ -99,6 +100,8 @@ for i, root in roots do
 	results[i].mag = root:GetAttribute("Magazine")
 	results[i].reserve = root:GetAttribute("Reserve")
 	results[i].hits = root:GetAttribute("HitCount") or 0
+	results[i].lastSpread = root:GetAttribute("ShotSpread")
+	results[i].burst = root:GetAttribute("Burst")
 	results[i].reset = (range:FindFirstChild(`Target{i * 5}`) :: Model):GetAttribute("Health")
 end
 service:EndTest(game:GetService("HttpService"):JSONEncode(results))

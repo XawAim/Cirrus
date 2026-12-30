@@ -36,6 +36,8 @@ local function start()
 	if root:GetAttribute("TestVictim") then
 		return
 	end
+	-- Проверяем точную стрельбу в ADS. Scriptable удерживает центр на манекене.
+	aim:Fire(true)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local run = game:GetService("RunService")
 	run:BindToRenderStep("FireTestCamera", Enum.RenderPriority.Camera.Value + 3, function()
@@ -61,6 +63,7 @@ local function start()
 	fire:Fire(false)
 	waitUntil(4.4 + pause)
 	fire:Fire(false)
+	aim:Fire(false)
 end
 workspace:GetAttributeChangedSignal("FireTestReady"):Connect(start)
 start()
