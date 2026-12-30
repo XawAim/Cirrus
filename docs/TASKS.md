@@ -79,7 +79,7 @@
 - 2.4 — готово: Siph, `0542c0d`: Auto/Semi, 30/90, временная перезарядка, HUD и CirrusFire.
 - 2.5 — готово: Siph, `7bd7204`: серверные попадания, 200 HP, регенерация, смерть и возрождение. Проверены CirrusFire и CirrusDuel.
 - 2.6 — готово: Siph, `fb7721b`, `feat/siph-recoil`: рисунок очереди, возврат с компенсацией, серверный разброс и общий прогресс ADS. Баланс — на оценку тимлидам.
-- 2.7 — в работе: Siph, `feat/siph-ads`: `src/shared/{Simulation,Config/InputConfig,Weapons/Aim}.luau`, `src/client/{FixedFov.client,CameraController.client,TestView.client,ViewSettings}.luau`, `tests/Aim.luau`, `docs/WEAPON_DESIGN.md`.
+- 2.7 — на сетевой проверке: Siph, `009a0c3`, `feat/siph-ads`. Одиночный Play пройден: режимы ADS, FOV, чувствительность, смена стволов и движение. Два клиента — только после согласования.
 - 2.8 — свободно: настройка оружия и график отдачи.
 - 2.9.1 — готово: Siph, `eacbaef`: перезарядка продолжается при слайде и прыжке, можно начать в слайде. Сетевой тест CirrusReload.
 - 2.9 — свободно: стадии перезарядки и ограничения движения.
