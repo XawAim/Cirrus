@@ -76,7 +76,7 @@
 - 2.2.4–2.2.8 — свободно: вид оперативника, аксессуары, отдельный FOV, F4 и проверка движения.
 - 2.3 — готово: Siph, `e0b898d`: стрельбище и манекены в Studio.
 - 2.4 — готово: Siph, `0542c0d`: Auto/Semi, 30/90, временная перезарядка, HUD и CirrusFire.
-- 2.5 — в работе: Siph, `feat/siph-shooting-range`: `src/server/{Combat,SimulationBootstrap.server,FireTest.server}.luau`, `src/shared/{Simulation,Config/M4A1,Weapons/Damage}.luau`, `src/client/{WeaponHud.client,FireTest.client}.luau`, `tests/Damage.luau`.
+- 2.5 — готово: Siph, `7bd7204`: серверные попадания, 200 HP, регенерация, смерть и возрождение. Проверены CirrusFire и CirrusDuel.
 - 2.6 — свободно: отдача, возврат и разброс.
 - 2.7 — свободно: прицеливание, камера и движение.
 - 2.8 — свободно: настройка оружия и график отдачи.
