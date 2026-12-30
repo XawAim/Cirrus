@@ -3,62 +3,28 @@ local storage = game:GetService("ReplicatedStorage")
 local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
-local cfg = require(storage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("TestWeapon"))
-local rifle = require(storage.Shared.Config.M4A1)
-local template: Instance = storage
-for _, name in cfg.ModelPath do
-	local child = template:WaitForChild(name, 10)
-	if not child then
-		warn(`[Cirrus] M4A1: нет {name} в {template:GetFullName()}`)
-		return
-	end
-	template = child
+local shared = storage:WaitForChild("Shared")
+local loadout = require(shared.Weapons.Loadout)
+local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
+local configs = { require(shared.Config.TestWeapon), require(shared.Config.M19View) }
+local views: { [number]: WeaponModel.Rig } = {}
+for i, config in configs do
+	task.spawn(function()
+		local rig =
+			WeaponModel.create(loadout[i].Id, config, if i == 1 then settings.values.ViewScale else config.ViewScale)
+		if rig then
+			views[i] = rig
+		end
+	end)
 end
-assert(template:IsA("Model"), "M4A1_Mike4 должна быть моделью")
-local model = template:Clone()
-model.Name = "M4A1_Viewmodel"
 local arms, poseArms = require(script.Parent:WaitForChild("ViewArms")).new()
-local scale = cfg.Length / model:GetExtentsSize().X
-local pivot = model:GetPivot()
--- Обе детали сложены в сторону приклада. Поворачиваем только копию у камеры.
-for name, pos in cfg.SightHinges do
-	local part = model:FindFirstChild(name, true)
-	if part and part:IsA("MeshPart") then
-		local hinge = pivot * CFrame.new(pos)
-		part.CFrame = hinge * CFrame.Angles(0, 0, math.pi / 2) * hinge:ToObjectSpace(part.CFrame)
-	else
-		warn(`[Cirrus] Не найдена деталь прицела {name}`)
+settings.changed.Event:Connect(function()
+	if views[1] then
+		views[1].resize(settings.values.ViewScale)
 	end
-end
-local baseScale = model:GetScale() * scale
-for _, part in model:GetDescendants() do
-	if part:IsA("BasePart") then
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-	end
-end
--- В импорте ствол направлен по локальной -X, камера смотрит вдоль -Z.
-local align = CFrame.identity
-local leftGrip, rightGrip = Vector3.zero, Vector3.zero
-local previousScale = 0
-local function resize()
-	local factor = settings.values.ViewScale
-	if factor == previousScale then
-		return
-	end
-	previousScale = factor
-	model:ScaleTo(baseScale * factor)
-	local sight = cfg.Sight * scale * factor
-	leftGrip = cfg.LeftGrip * scale * factor
-	rightGrip = cfg.RightGrip * scale * factor
-	align = CFrame.lookAt(sight, sight - Vector3.xAxis):Inverse()
-end
-settings.changed.Event:Connect(resize)
-resize()
-local pose = cfg.Hip
+end)
+local active = 1
+local pose = settings.poses.Hip
 local tacBlend = 0
 local previousView: CFrame? = nil
 local lag = Vector2.zero
@@ -90,8 +56,23 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local camera = workspace.CurrentCamera
 	local c = player.Character
 	local h = c and c:FindFirstChildOfClass("Humanoid")
-	if not c or not camera or not h or h.Health <= 0 then
-		model.Parent = nil
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local slot = if settings.open then 1 else (root and root:GetAttribute("WeaponSlot")) or 1
+	local rig = views[slot]
+	local cfg = configs[slot]
+	local rifle = loadout[slot]
+	local poses = if slot == 1 then settings.poses else cfg
+	if slot ~= active then
+		if views[active] then
+			views[active].model.Parent = nil
+		end
+		active = slot
+		pose, kick = poses.Hip, 0
+	end
+	if not c or not camera or not h or h.Health <= 0 or not rig then
+		if rig then
+			rig.model.Parent = nil
+		end
 		arms.Parent = nil
 		pose, tacBlend, ads = settings.poses.Hip, 0, 0
 		previousView = nil
@@ -100,16 +81,16 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		last = 0
 		return
 	end
+	local model = rig.model
 	model.Parent = camera
 	arms.Parent = camera
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
-	local root = c:FindFirstChild("HumanoidRootPart")
 	if preview == "" and root then
 		ads = root:GetAttribute("AimProgress") or 0
 	else
 		local target = if preview == "ADS" then 1 else 0
-		local duration = if target == 1 then cfg.AimTime else rifle.Aim.ExitMs / 1000
+		local duration = (if target == 1 then rifle.Aim.EnterMs else rifle.Aim.ExitMs) / 1000
 		ads += math.clamp(target - ads, -dt / duration, dt / duration)
 	end
 	dot.Visible = ads == 0
@@ -129,9 +110,9 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	phase += dt * (2 + speed * 6) * settings.values.SwaySpeed
 	local sway = settings.values.Sway * (0.16 + speed) * (1 - ads * 0.93)
-	local hip = settings.poses.Hip
+	local hip = poses.Hip
 	if state == "TacSprint" or state == "Sprint" then
-		hip = settings.poses[state]
+		hip = if state == "Sprint" then poses.Sprint else poses.TacSprint
 	elseif state == "Dive" then
 		hip *= CFrame.Angles(-0.45, 0, 0.42)
 	elseif state == "Mantle" then
@@ -149,14 +130,19 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	pose = pose:Lerp(hip, blend)
 	tacBlend += ((if state == "TacSprint" then 1 else 0) - tacBlend) * blend
 	local aimBlend = ads * ads * (3 - 2 * ads)
-	local offset = pose:Lerp(settings.poses.ADS, aimBlend)
+	local offset = pose:Lerp(poses.ADS, aimBlend)
+	local draw = if root and not settings.open then (root:GetAttribute("EquipLeft") or 0) * 1000 / rifle.EquipMs else 0
+	if draw > 0 then
+		local t = draw * draw * (3 - 2 * draw)
+		offset = CFrame.new(0, -1.4 * t, 0) * offset * CFrame.Angles(-0.6 * t, 0, 0.28 * t)
+	end
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
 		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * rifle.Accuracy.VisualBack)
 		* CFrame.Angles(math.rad(rifle.Accuracy.VisualKick) * kick * weight, 0, 0)
-		* align
+		* rig.align
 	model:PivotTo(camera.CFrame * weapon)
-	local left = weapon * leftGrip
+	local left = weapon * rig.left
 	-- Сначала отпускаем цевьё, затем ведём предплечье по дуге ниже прицела.
 	-- При обратном переходе возвращаем хват к моменту полного ADS.
 	local tac = tacBlend * (1 - aimBlend)
@@ -165,5 +151,5 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		local rest = cfg.TacLeftRest + cfg.TacLeftSwing * (math.sin(phase) * speed / 2)
 		left = left:Lerp(rest, release) - Vector3.yAxis * (4 * release * (1 - release) * cfg.TacLeftDrop)
 	end
-	poseArms(camera.CFrame, left, weapon * rightGrip)
+	poseArms(camera.CFrame, left, weapon * rig.right)
 end)

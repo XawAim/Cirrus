@@ -1,0 +1,21 @@
+--!strict
+-- Локальные оси импорта Papa320: -X к дулу, +Y вверх. Размеры до ScaleTo.
+return table.freeze({
+	ModelPath = { "Assets", "Weapons", "M19", "M19_Papa320" },
+	Length = 0.96,
+	ViewScale = 1,
+	SightHinges = {} :: { [string]: Vector3 },
+	Sight = Vector3.new(0.287, 0.2715, -0.00091),
+	RightGrip = Vector3.new(0.236, -0.085, -0.082),
+	LeftGrip = Vector3.new(0.137, -0.092, 0.092),
+	Hip = CFrame.new(0.48, -0.285, -1.18) * CFrame.Angles(0.045, 0.045, 0.055),
+	ADS = CFrame.new(0, 0, -0.94),
+	Sprint = CFrame.new(0.42, -0.38, -0.91) * CFrame.Angles(-0.32, 0.27, 0.18),
+	TacSprint = CFrame.new(0.76, -0.21, -0.88) * CFrame.Angles(0.91, -0.16, 0.16),
+	MantlePose = CFrame.new(0.62, -0.66, -0.92) * CFrame.Angles(-0.68, 0.34, 0.4),
+	TurnLag = 0.024,
+	MaxTurnLag = math.rad(3),
+	TacLeftRest = Vector3.new(-0.96, -1.19, -0.95),
+	TacLeftSwing = Vector3.new(0, 0.12, -0.17),
+	TacLeftDrop = 0.36,
+})

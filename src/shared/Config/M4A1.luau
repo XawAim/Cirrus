@@ -18,6 +18,8 @@ local stances: { [string]: typeof(profile(0, 0)) } = {
 }
 return freeze({
 	Id = "M4A1",
+	EquipMs = 360,
+	AimSpeed = 0.65,
 	MagazineSize = 30,
 	StartingReserve = 90,
 	-- Временный таймер до подключения маркеров анимации в 2.9.

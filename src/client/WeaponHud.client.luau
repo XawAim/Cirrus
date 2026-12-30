@@ -1,6 +1,6 @@
 --!strict
 local player = game:GetService("Players").LocalPlayer
-local rifle = require(game:GetService("ReplicatedStorage").Shared.Config.M4A1)
+local loadout = require(game:GetService("ReplicatedStorage").Shared.Weapons.Loadout)
 local gui = Instance.new("ScreenGui")
 gui.Name = "WeaponHud"
 gui.ResetOnSpawn = false
@@ -24,7 +24,8 @@ end
 local ammo = text("Ammo", 30, 26)
 local status = text("Status", 65, 14)
 local controls = text("Controls", 10, 12)
-controls.Text = "V  РЕЖИМ     R  ПЕРЕЗАРЯДКА"
+controls.Text = "1  M4A1    2  M19    V  РЕЖИМ    R  ПЕРЕЗАРЯДКА"
+controls.Size = UDim2.fromOffset(350, 20)
 local feedback = text("Hit", 92, 15)
 feedback.TextColor3 = Color3.fromRGB(255, 189, 110)
 local zones: { [string]: string } = {
@@ -56,14 +57,19 @@ local function setup(character: Model)
 		if character ~= player.Character then
 			return
 		end
+		local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
 		local mag = root:GetAttribute("Magazine") or rifle.MagazineSize
 		local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
-		local mode = rifle.Modes[root:GetAttribute("FireMode") or 1]
+		local mode = rifle.Modes[root:GetAttribute("FireMode") or 1] or rifle.Modes[1]
 		local loading = (root:GetAttribute("ReloadLeft") or 0) > 0
 		ammo.Text = string.format("%02d  /  %02d", mag, reserve)
-		status.Text = if loading then "ПЕРЕЗАРЯДКА" else `M4A1    •    {string.upper(mode)}`
+		local action = if (root:GetAttribute("EquipLeft") or 0) > 0
+			then "СМЕНА"
+			elseif loading then "ПЕРЕЗАРЯДКА"
+			else string.upper(mode)
+		status.Text = `{rifle.Id}    •    {action}`
 	end
-	for _, name in { "Magazine", "Reserve", "FireMode", "ReloadLeft" } do
+	for _, name in { "Magazine", "Reserve", "FireMode", "ReloadLeft", "WeaponSlot", "EquipLeft" } do
 		root:GetAttributeChangedSignal(name):Connect(update)
 	end
 	update()

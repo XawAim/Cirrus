@@ -1,7 +1,8 @@
 --!strict
 -- Поворот после штатной камеры: её следующий шаг уже видит последний толчок.
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local cfg = require(shared.Config.M4A1).Accuracy
+local loadout = require(shared.Weapons.Loadout)
+local activeSlot = 1
 local accuracy = require(shared.Weapons.Accuracy)
 local Recoil = {}
 local owner: BasePart? = nil
@@ -17,7 +18,10 @@ local function angles(frame: CFrame): Vector2
 end
 
 function Recoil.apply(camera: Camera, root: BasePart, shots: number, dt: number)
-	if root ~= owner then
+	local slot = root:GetAttribute("WeaponSlot") or 1
+	local cfg = loadout[slot].Accuracy
+	if root ~= owner or slot ~= activeSlot then
+		activeSlot = slot
 		owner = root
 		lastShot, firstShot = 0, 0
 		lastView = nil

@@ -4,7 +4,7 @@ local players = game:GetService("Players")
 local run = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage").Shared
 local cfg = require(shared.Config.Combat)
-local rifle = require(shared.Config.M4A1)
+local loadout = require(shared.Weapons.Loadout)
 local damage = require(shared.Weapons.Damage)
 local Combat = {}
 
@@ -32,7 +32,7 @@ end
 
 local function apply(root: BasePart, target: Instance, zone: string, meters: number, dummy: boolean)
 	local hp = target:GetAttribute("Health") or cfg.MaxHealth
-	local amount = damage.calculate(rifle, zone, meters)
+	local amount = damage.calculate(loadout[root:GetAttribute("WeaponSlot") or 1], zone, meters)
 	if hp <= 0 or amount == 0 then
 		return
 	end
@@ -48,6 +48,7 @@ local function apply(root: BasePart, target: Instance, zone: string, meters: num
 end
 
 function Combat.shoot(player: Player, character: Model, root: BasePart)
+	local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
 	local view = player:GetCameraState().CFrame
 	local direction = view.LookVector
 	local offset = view.Position - root.Position

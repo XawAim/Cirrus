@@ -16,8 +16,8 @@ local Posture = require(script.Parent.Posture)
 local JumpState = require(script.Parent.JumpState)
 local Contacts = require(script.Parent.MovementContacts)
 local Mantle = require(script.Parent.Mantle)
-local weapon = require(script.Parent.Config.TestWeapon)
-local rifle = require(script.Parent.Config.M4A1)
+local loadout = require(script.Parent.Weapons.Loadout)
+local Slots = require(script.Parent.Weapons.Slots)
 local FireControl = require(script.Parent.Weapons.FireControl)
 local WeaponState = require(script.Parent.Weapons.WeaponState)
 local Accuracy = require(script.Parent.Weapons.Accuracy)
@@ -46,6 +46,7 @@ local function pressed(c: Model, context: Instance, name: string): boolean
 end
 
 local function updateAccuracy(root: BasePart, stance: string, aim: boolean, dt: number)
+	local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
 	local cfg = rifle.Accuracy
 	local duration = if not aim
 		then rifle.Aim.ExitMs
@@ -61,7 +62,7 @@ local function updateAccuracy(root: BasePart, stance: string, aim: boolean, dt: 
 end
 
 local function recordShot(root: BasePart, stance: string, seed: number)
-	local cfg = rifle.Accuracy
+	local cfg = loadout[root:GetAttribute("WeaponSlot") or 1].Accuracy
 	local reset = root:GetAttribute("ShotAge") >= cfg.ResetDelay
 	local index = if reset then 1 else (root:GetAttribute("Burst") or 0) + 1
 	local total = if reset then Vector2.zero else root:GetAttribute("BurstKick") or Vector2.zero
@@ -125,6 +126,22 @@ local function stepPlayer(player: Player, dt: number)
 	if pressed(character, context, "ToggleSlideExit") then
 		character:SetAttribute("LowExit", not character:GetAttribute("LowExit"))
 	end
+	local slot = root:GetAttribute("WeaponSlot") or 1
+	local requested = Slots.select(
+		slot,
+		pressed(character, context, "Primary"),
+		pressed(character, context, "Secondary"),
+		pressed(character, context, "SwapWeapon")
+	)
+	local equip = math.max(0, (root:GetAttribute("EquipLeft") or 0) - dt)
+	root:SetAttribute("EquipLeft", equip)
+	if stance ~= "Mantle" and requested ~= slot and Slots.switch(root, loadout, requested) then
+		slot = requested
+		equip = root:GetAttribute("EquipLeft")
+		character:SetAttribute("QueuedShot", false)
+		character:SetAttribute("Aiming", false)
+	end
+	local rifle = loadout[slot]
 	if stance == "Mantle" then
 		updateAccuracy(root, stance, false, dt)
 		Mantle.step(character, root, humanoid, dt)
@@ -135,15 +152,15 @@ local function stepPlayer(player: Player, dt: number)
 	local slideJump = false
 	local recovery = math.max(0, (character:GetAttribute("DiveRecovery") or 0) - dt)
 	local drop = math.max(0, (character:GetAttribute("DropLeft") or 0) - dt)
-	local aim = isActionPressed(context, "Aim")
+	local aim = equip <= 0 and isActionPressed(context, "Aim")
 	local modeIndex = root:GetAttribute("FireMode") or 1
-	if pressed(character, context, "FireMode") then
+	if pressed(character, context, "FireMode") and equip <= 0 and #rifle.Modes > 1 then
 		modeIndex = modeIndex % #rifle.Modes + 1
 		root:SetAttribute("FireMode", modeIndex)
 	end
 	local trigger = isActionPressed(context, "Fire")
 	local tap = pressed(character, context, "Fire")
-	local fire = if rifle.Modes[modeIndex] == "Auto" then trigger else tap
+	local fire = equip <= 0 and (if rifle.Modes[modeIndex] == "Auto" then trigger else tap)
 	local magazine = root:GetAttribute("Magazine") or rifle.MagazineSize
 	local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 	local reload = root:GetAttribute("ReloadLeft") or 0
@@ -152,7 +169,8 @@ local function stepPlayer(player: Player, dt: number)
 	local cooldown = character:GetAttribute("FireDelay") or 0
 	local pending = character:GetAttribute("QueuedShot") == true
 	if (aim or (fire and reload <= 0 and magazine > 0)) and (stance == "Sprint" or stance == "TacSprint") then
-		cooldown = math.max(cooldown, (if stance == "Sprint" then weapon.SprintDelay else weapon.TacDelay) + dt)
+		local delayMs = if stance == "Sprint" then rifle.SprintToFireMs.Sprint else rifle.SprintToFireMs.TacSprint
+		cooldown = math.max(cooldown, delayMs / 1000 + dt)
 		pending = fire
 		stance = "Walk"
 	end
@@ -278,7 +296,10 @@ local function stepPlayer(player: Player, dt: number)
 	if reload > 0 and stance == "TacSprint" then
 		stance = "Sprint"
 	end
-	if reload > 0 then
+	if equip > 0 then
+		-- Перезарядка убранного оружия продолжится только после доставания.
+		fire, pending = false, false
+	elseif reload > 0 then
 		if reloadTap or not WeaponState.canContinueReload(stance) then
 			reload = 0
 			if reloadTap and magazine == 0 then
@@ -302,7 +323,7 @@ local function stepPlayer(player: Player, dt: number)
 	if reload > 0 or magazine == 0 then
 		fire, pending = false, false
 	end
-	local shot, delayLeft = FireControl.step(cooldown, dt, weapon.Interval, fire or pending)
+	local shot, delayLeft = FireControl.step(cooldown, dt, 60 / rifle.RPM, fire or pending)
 	updateAccuracy(root, stance, aim, dt)
 	if shot then
 		magazine -= 1
@@ -342,7 +363,7 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local speed = (cfg.Speeds[stance] or 0) * (if stance == "TacSprint" and boost > 0 then cfg.CancelBoost else 1)
 	if aim then
-		speed *= weapon.AimSpeed
+		speed *= rifle.AimSpeed
 	end
 	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
 	local launch, airborne, carry, rebound =
