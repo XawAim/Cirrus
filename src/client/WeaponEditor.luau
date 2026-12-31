@@ -64,6 +64,7 @@ return function(panel: Frame)
 	local undo: TextButton
 	local reset: TextButton
 	local infinite: TextButton
+	local visuals = require(script.Parent:WaitForChild("ShotVisuals"))(frame)
 
 	local function refresh()
 		if not frame.Visible then
@@ -71,6 +72,10 @@ return function(panel: Frame)
 		end
 		local draft = drafts[slot]
 		local dirty = next(draft) ~= nil
+		visuals.Visible = page == 5
+		reset.Visible = not visuals.Visible
+		undo.Visible = not visuals.Visible
+		apply.Visible = not visuals.Visible
 		local enabled = (draft.InfiniteAmmo or loadout[slot].InfiniteAmmo) == 1
 		infinite.Visible = page == 1
 		infinite.Interactable = not busy
@@ -82,7 +87,7 @@ return function(panel: Frame)
 			ui.select(b, page == i)
 		end
 		for i, show in rows do
-			local field = pages[page][i]
+			local field = pages[page] and pages[page][i]
 			if field then
 				local key = field[1]
 				local limit = tuning.limits[slot][key]
@@ -99,8 +104,9 @@ return function(panel: Frame)
 			end
 		end
 		status.TextColor3 = if errors[slot] or confirm then Color3.fromRGB(255, 185, 120) else ui.muted
-		status.Text = if busy
-			then "Ожидание сервера…"
+		status.Text = if visuals.Visible
+			then "Только у тебя · сразу для обоих стволов"
+			elseif busy then "Ожидание сервера…"
 			elseif confirm then `Сбросить все характеристики {loadout[slot].Id}?`
 			elseif errors[slot] then errors[slot]
 			elseif dirty then "• Черновик · применится для всех в Play"
@@ -127,12 +133,15 @@ return function(panel: Frame)
 	for i = 1, 7 do
 		rows[i] = ui.slider(frame, i, write, 56, 44)
 	end
-	for i, title in { "Стрельба", "Урон", "Дистанции", "ADS" } do
-		tabs[i] = ui.button(frame, `Page{i}`, title, 16 + (i - 1) * 84, 23, 80, function()
+	local x = 16
+	local widths = { 74, 50, 84, 44, 64 }
+	for i, title in { "Стрельба", "Урон", "Дистанции", "ADS", "Следы" } do
+		tabs[i] = ui.button(frame, `Page{i}`, title, x, 23, widths[i], function()
 			confirm = false
 			page = i
 			refresh()
 		end)
+		x += widths[i] + 4
 	end
 	local function submit(clear: boolean)
 		if busy then

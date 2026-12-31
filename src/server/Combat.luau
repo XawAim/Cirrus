@@ -7,6 +7,7 @@ local cfg = require(shared.Config.Combat)
 local loadout = require(shared.Weapons.Loadout)
 local damage = require(shared.Weapons.Damage)
 local Combat = {}
+local pending: { { player: Player, origin: Vector3, endpoint: Vector3, hit: boolean } } = {}
 
 local function tickHealth(target: Instance, dt: number, dummy: boolean)
 	local hp = target:GetAttribute("Health")
@@ -78,7 +79,16 @@ function Combat.shoot(player: Player, character: Model, root: BasePart)
 	if workspace:Raycast(root.Position, offset, params) then
 		return
 	end
-	local hit = workspace:Raycast(view.Position, direction * (rifle.Ballistics.MaxMeters / cfg.MetersPerStud), params)
+	local ray = direction * (rifle.Ballistics.MaxMeters / cfg.MetersPerStud)
+	local hit = workspace:Raycast(view.Position, ray, params)
+	if run:IsStudio() then
+		table.insert(pending, {
+			player = player,
+			origin = view.Position,
+			endpoint = if hit then hit.Position else view.Position + ray,
+			hit = hit ~= nil,
+		})
+	end
 	if not hit then
 		return
 	end
@@ -102,6 +112,18 @@ end
 function Combat.start()
 	local targets: { Instance } = {}
 	if run:IsStudio() then
+		-- Сетевые уведомления отправляем только после шага симуляции.
+		local event = Instance.new("RemoteEvent")
+		event.Name = "StudioShot"
+		event.Parent = shared
+		run.PostSimulation:Connect(function()
+			for _, shot in pending do
+				if shot.player.Parent == players then
+					event:FireClient(shot.player, shot.origin, shot.endpoint, shot.hit)
+				end
+			end
+			table.clear(pending)
+		end)
 		task.spawn(function()
 			local range = workspace:WaitForChild("CirrusShootingRange", 15)
 			if range then
