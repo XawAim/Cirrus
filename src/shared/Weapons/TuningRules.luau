@@ -11,6 +11,7 @@ local timeMs = range(1, 10000, true)
 local damage = range(1, 1000, true)
 local fraction = range(0, 1)
 local fields: { [string]: Range } = {
+	InfiniteAmmo = range(0, 1, true),
 	RPM = range(1, 3000),
 	MagazineSize = range(1, 500, true),
 	StartingReserve = range(0, 5000, true),
@@ -34,6 +35,12 @@ local fields: { [string]: Range } = {
 	["Accuracy.VisualBack"] = range(0, 1),
 	["Accuracy.VisualDecay"] = range(0.01, 100),
 }
+
+function Rules.studioDefaults(base: any): any
+	local copy = table.clone(base)
+	copy.InfiniteAmmo = 0
+	return table.freeze(copy)
+end
 
 function Rules.schema(base: any): { [string]: Range }
 	local limits = table.clone(fields)

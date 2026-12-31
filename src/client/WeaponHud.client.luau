@@ -1,6 +1,9 @@
 --!strict
 local player = game:GetService("Players").LocalPlayer
 local loadout = require(game:GetService("ReplicatedStorage").Shared.Weapons.Loadout)
+local studio = game:GetService("RunService"):IsStudio()
+local tuning = if studio then require(game:GetService("ReplicatedStorage").Shared.Weapons.StudioTuning) else nil
+local tuningLink: RBXScriptConnection? = nil
 local gui = Instance.new("ScreenGui")
 gui.Name = "WeaponHud"
 gui.ResetOnSpawn = false
@@ -62,7 +65,7 @@ local function setup(character: Model)
 		local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 		local mode = rifle.Modes[root:GetAttribute("FireMode") or 1] or rifle.Modes[1]
 		local loading = (root:GetAttribute("ReloadLeft") or 0) > 0
-		ammo.Text = string.format("%02d  /  %02d", mag, reserve)
+		ammo.Text = if studio and rifle.InfiniteAmmo == 1 then "∞" else string.format("%02d  /  %02d", mag, reserve)
 		local action = if (root:GetAttribute("EquipLeft") or 0) > 0
 			then "СМЕНА"
 			elseif loading then "ПЕРЕЗАРЯДКА"
@@ -71,6 +74,12 @@ local function setup(character: Model)
 	end
 	for _, name in { "Magazine", "Reserve", "FireMode", "ReloadLeft", "WeaponSlot", "EquipLeft" } do
 		root:GetAttributeChangedSignal(name):Connect(update)
+	end
+	if tuning then
+		if tuningLink then
+			tuningLink:Disconnect()
+		end
+		tuningLink = tuning.changed:Connect(update)
 	end
 	update()
 end

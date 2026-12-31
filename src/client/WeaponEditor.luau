@@ -63,6 +63,7 @@ return function(panel: Frame)
 	local apply: TextButton
 	local undo: TextButton
 	local reset: TextButton
+	local infinite: TextButton
 
 	local function refresh()
 		if not frame.Visible then
@@ -70,6 +71,13 @@ return function(panel: Frame)
 		end
 		local draft = drafts[slot]
 		local dirty = next(draft) ~= nil
+		local enabled = (draft.InfiniteAmmo or loadout[slot].InfiniteAmmo) == 1
+		infinite.Visible = page == 1
+		infinite.Interactable = not busy
+		infinite.Text = (if draft.InfiniteAmmo ~= nil then "• " else "")
+			.. "Бесконечные патроны   ·   "
+			.. (if enabled then "ВКЛ" else "ВЫКЛ")
+		ui.select(infinite, enabled)
 		for i, b in tabs do
 			ui.select(b, page == i)
 		end
@@ -113,8 +121,11 @@ return function(panel: Frame)
 		end
 		refresh()
 	end
+	infinite = ui.button(frame, "InfiniteAmmo", "", 16, 368, 332, function()
+		write("InfiniteAmmo", 1 - (drafts[slot].InfiniteAmmo or loadout[slot].InfiniteAmmo))
+	end)
 	for i = 1, 7 do
-		rows[i] = ui.slider(frame, i, write, 56)
+		rows[i] = ui.slider(frame, i, write, 56, 44)
 	end
 	for i, title in { "Стрельба", "Урон", "Дистанции", "ADS" } do
 		tabs[i] = ui.button(frame, `Page{i}`, title, 16 + (i - 1) * 84, 23, 80, function()

@@ -182,7 +182,8 @@ local function stepPlayer(player: Player, dt: number)
 	local fire = equip <= 0 and (if rifle.Modes[modeIndex] == "Auto" then trigger else tap)
 	local magazine = root:GetAttribute("Magazine") or rifle.MagazineSize
 	local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
-	local reload = root:GetAttribute("ReloadLeft") or 0
+	local infinite = tuning ~= nil and rifle.InfiniteAmmo == 1
+	local reload = if infinite then 0 else root:GetAttribute("ReloadLeft") or 0
 	local reloadTap = pressed(character, context, "Reload")
 	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
 	local cooldown = character:GetAttribute("FireDelay") or 0
@@ -191,7 +192,9 @@ local function stepPlayer(player: Player, dt: number)
 	if equip > 0 then
 		sprintDelay = 0
 	end
-	if (aim or (fire and reload <= 0 and magazine > 0)) and (stance == "Sprint" or stance == "TacSprint") then
+	if
+		(aim or (fire and reload <= 0 and (infinite or magazine > 0))) and (stance == "Sprint" or stance == "TacSprint")
+	then
 		local delayMs = if stance == "Sprint" then rifle.SprintToFireMs.Sprint else rifle.SprintToFireMs.TacSprint
 		sprintDelay = delayMs / 1000
 		stance = "Walk"
@@ -338,7 +341,8 @@ local function stepPlayer(player: Player, dt: number)
 			end
 		end
 	elseif
-		WeaponState.canStartReload(stance, not grounded)
+		not infinite
+		and WeaponState.canStartReload(stance, not grounded)
 		and reserve > 0
 		and magazine < rifle.MagazineSize
 		and (reloadTap or (magazine == 0 and autoReload))
@@ -346,13 +350,15 @@ local function stepPlayer(player: Player, dt: number)
 		root:SetAttribute("AutoReloadPaused", false)
 		reload = rifle.ReloadMs / 1000
 	end
-	if reload > 0 or magazine == 0 then
+	if reload > 0 or (magazine == 0 and not infinite) then
 		fire, pending = false, false
 	end
 	local shot, delayLeft = FireControl.step(cooldown, dt, 60 / rifle.RPM, fire or pending)
 	updateAccuracy(root, stance, aim, dt)
 	if shot then
-		magazine -= 1
+		if not infinite then
+			magazine -= 1
+		end
 		local count = (character:GetAttribute("TestShots") or 0) + 1
 		character:SetAttribute("TestShots", count)
 		local profile = Accuracy.stance(stance, moving, not grounded or character:GetAttribute("JumpActive") == true)

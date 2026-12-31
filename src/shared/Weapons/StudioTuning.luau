@@ -7,7 +7,10 @@ local storage = game:GetService("ReplicatedStorage")
 local players = game:GetService("Players")
 local rules = require(script.Parent:WaitForChild("TuningRules"))
 local config = script.Parent.Parent:WaitForChild("Config")
-local defaults = table.freeze({ require(config:WaitForChild("M4A1")), require(config:WaitForChild("M19")) })
+local defaults = table.freeze({
+	rules.studioDefaults(require(config:WaitForChild("M4A1"))),
+	rules.studioDefaults(require(config:WaitForChild("M19"))),
+})
 local limits = table.freeze({ rules.schema(defaults[1]), rules.schema(defaults[2]) })
 local current = table.clone(defaults)
 local changed = Instance.new("BindableEvent")

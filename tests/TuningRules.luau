@@ -4,8 +4,13 @@ local damage = require("../src/shared/Weapons/Damage")
 local accuracy = require("../src/shared/Weapons/Accuracy")
 local rifle = require("../src/shared/Config/M4A1")
 local pistol = require("../src/shared/Config/M19")
-for _, base in { rifle, pistol } do
+for _, original in { rifle, pistol } do
+	local base = rules.studioDefaults(original)
 	local limits = rules.schema(base)
+	local unlimited = rules.apply(base, limits, { InfiniteAmmo = 1 })
+	assert(unlimited.InfiniteAmmo == 1 and base.InfiniteAmmo == 0, "Studio ammo default")
+	assert(not rules.apply(base, limits, { InfiniteAmmo = 0.5 }), "Binary ammo switch")
+	assert(not rules.apply(base, limits, { InfiniteAmmo = 2 }), "Invalid ammo mode")
 	for key in limits do
 		local value: any = base
 		for _, part in string.split(key, ".") do
