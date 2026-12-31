@@ -1,5 +1,6 @@
 --!strict
 local ui = require(script.Parent:WaitForChild("TunerControls"))
+local export = require(script.Parent:WaitForChild("WeaponExport"))
 local stances = require(script.Parent:WaitForChild("AccuracyEditor")).stances
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local weapons = shared:WaitForChild("Weapons")
@@ -101,12 +102,61 @@ return function(parent: Frame, refresh: () -> ())
 	local current = column(130, "Применено", ui.muted)
 	local preview = column(235, "Черновик", ui.accent)
 	local hint = ui.label(frame, "", 0, 239, 332, 12, ui.muted)
+	local popup = ui.box(frame, "Export", 0, 0, 332, 312, ui.panel)
+	popup.ZIndex = 5
+	popup.Visible = false
+	local title = ui.label(popup, "", 0, 0, 332, 12, ui.accent)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Position = UDim2.fromOffset(0, 26)
+	scroll.Size = UDim2.fromOffset(332, 244)
+	scroll.BackgroundColor3 = ui.field
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.CanvasSize = UDim2.fromOffset(0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.XY
+	scroll.Parent = popup
+	local text = Instance.new("TextBox")
+	text.Name = "Config"
+	text.Font = Enum.Font.Code
+	text.TextSize = 13
+	text.TextColor3 = ui.ink
+	text.BackgroundTransparency = 1
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.TextYAlignment = Enum.TextYAlignment.Top
+	text.MultiLine = true
+	text.ClearTextOnFocus = false
+	text.AutomaticSize = Enum.AutomaticSize.XY
+	text.Size = UDim2.fromOffset(326, 230)
+	text.Parent = scroll
+	ui.button(popup, "Back", "Назад к расчёту", 0, 277, 332, function()
+		popup.Visible = false
+	end)
+	local selected: any
+	local button = ui.button(frame, "ExportConfig", "", 0, 272, 332, function()
+		if not selected then
+			return
+		end
+		title.Text = `{selected.Id}.luau · копировать ⌘C / Ctrl+C`
+		text.Text = export(selected)
+		popup.Visible = true
+		text:CaptureFocus()
+		text.CursorPosition = #text.Text + 1
+		text.SelectionStart = 1
+		scroll.CanvasPosition = Vector2.zero
+	end)
 	return function(visible: boolean, base: any, limits: any, draft: any)
+		popup.Visible = false
 		frame.Visible = visible
 		if not visible then
 			return
 		end
 		local profile, reason = rules.apply(base, limits, draft)
+		selected = profile
+		button.Interactable = profile ~= nil
+		button.Text = if not profile
+			then "Исправьте черновик"
+			elseif next(draft) then "Экспорт черновика"
+			else "Экспорт применённого конфига"
 		current(base)
 		preview(profile)
 		hint.Text = reason or "TTK от 1-го попадания · без пауз и регена"
