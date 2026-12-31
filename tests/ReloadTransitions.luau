@@ -46,6 +46,10 @@ for _, gun in { require("../src/shared/Config/M4A1"), require("../src/shared/Con
 					left = weapon.tickReload(state, left, left - inserted, out, inserted)
 				end
 				assert(state.Stage == stop and not weapon.canTacSprint(state), `lock {stop}`)
+				assert(
+					weapon.canCancelReloadForFire(state) == (stop == "Ready" and initial > 0),
+					`{gun.Id}: fire cancellation at {stop}, initial={initial}`
+				)
 				assert(not weapon.beginReload(state, "Walk", false), "repeat must not restart")
 				local mag, stock = state.Magazine, state.Reserve
 				assert(mag + stock == initial + reserve, "rounds at marker")
@@ -67,6 +71,28 @@ for _, gun in { require("../src/shared/Config/M4A1"), require("../src/shared/Con
 				interruptions += 1
 			end
 		end
+	end
+	-- Повторные нажатия на пустом оружии не мешают пройти все оставшиеся стадии.
+	for _, initial in { 0, 1 } do
+		local state = weapon.new(gun)
+		state.Magazine = initial
+		assert(weapon.beginReload(state, "Walk", false), "start fire-spam reload")
+		local left, out, inserted = weapon.reloadTiming(state, gun.ReloadMs)
+		if initial > 0 then
+			left = weapon.tickReload(state, left, left - out, out, inserted)
+		end
+		local total = state.Magazine + state.Reserve
+		local steps = 0
+		while state.Reloading do
+			assert(not weapon.canCancelReloadForFire(state), `{gun.Id}: fire interrupted {state.Stage}`)
+			local before = left
+			left = weapon.tickReload(state, left, 1 / 60, out, inserted)
+			assert(left < before and state.Magazine + state.Reserve == total, "reload progress and ammo")
+			steps += 1
+			assert(steps < 300, "reload never completed")
+		end
+		assert(weapon.canFire(state) and not state.NeedsBolt, "ready after ignored fire")
+		assert(not weapon.canCancelReloadForFire(state), "no reload to cancel")
 	end
 end
 print(`ReloadTransitions: {starts} starts, {interruptions} interruptions OK`)

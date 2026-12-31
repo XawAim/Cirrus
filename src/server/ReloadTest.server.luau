@@ -43,7 +43,7 @@ if #clients ~= 2 or os.clock() > deadline then
 end
 local spawnPad = workspace:WaitForChild("SpawnLocation") :: BasePart
 local results = {}
-local expected = "Ready,MagOut,MagOut,Ready,MagOut,MagIn,MagIn"
+local expected = "Ready,Ready,MagOut,MagOut,Ready,MagOut,MagIn"
 for slot, player in clients do
 	local character = player.Character :: Model
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
@@ -72,6 +72,14 @@ for slot, player in clients do
 			watching = true
 		end
 		if active and watching then
+			if
+				last > 0
+				and left == 0
+				and character:GetAttribute("HeldFire") == true
+				and (stage ~= "Ready" or root:GetAttribute("Magazine") == 0)
+			then
+				result.error = "fire interrupted empty reload"
+			end
 			local total = root:GetAttribute("Magazine")
 				+ root:GetAttribute("Reserve")
 				+ (character:GetAttribute("TestShots") or 0)
@@ -123,7 +131,7 @@ for slot, player in clients do
 			"TestShots"
 		)}`
 	result.passed = result.client == "OK"
-		and result.inputs.Fire == 6
+		and result.inputs.Fire == 13
 		and result.inputs.Reload == 8
 		and result.inputs.Sprint == 10
 		and result.inputs.Primary == 1

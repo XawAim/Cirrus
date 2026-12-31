@@ -50,6 +50,11 @@ function WeaponState.canFire(state: ReloadState): boolean
 	return not state.Reloading and state.Stage == "Ready" and state.Magazine > 0
 end
 
+function WeaponState.canCancelReloadForFire(state: ReloadState): boolean
+	-- После снятия магазина и до завершения затвора Fire не прерывает перезарядку.
+	return state.Reloading and state.Stage == "Ready" and state.Magazine > 0
+end
+
 function WeaponState.canTacSprint(state: ReloadState): boolean
 	return not state.Reloading
 end

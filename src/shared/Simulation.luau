@@ -198,7 +198,7 @@ local function stepPlayer(player: Player, dt: number)
 			root:GetAttribute("AutoReloadPaused") == true,
 			isActionPressed(context, "ManualReloadOnly")
 		)
-	-- Только новое нажатие. Во время перезарядки оно занято её отменой.
+	-- Только новое нажатие. Во время перезарядки сухой щелчок не воспроизводим.
 	if tap and not infinite and equip <= 0 and reload <= 0 and magazine == 0 then
 		humanoid:SetAttribute("DryFireCount", (humanoid:GetAttribute("DryFireCount") or 0) + 1)
 	end
@@ -369,7 +369,8 @@ local function stepPlayer(player: Player, dt: number)
 			Reloading = reload > 0,
 		}
 		if state.Reloading then
-			if not tap and WeaponState.canContinueReload(stance) then
+			local cancelForFire = tap and WeaponState.canCancelReloadForFire(state)
+			if not cancelForFire and WeaponState.canContinueReload(stance) then
 				reload = WeaponState.tickReload(
 					state,
 					reload,
