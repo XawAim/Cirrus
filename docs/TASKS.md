@@ -96,7 +96,7 @@
 - 2.9.5 — готово: Siph, `c166df0`: ограничения движения, приоритет перезарядки над TacSprint, проверка CirrusReload.
 - 2.9.6 — готово: Siph, `9c27f49`, `feat/siph-auto-reload`: автоперезарядка в F4, временный сухой щелчок, исправление лимита атрибутов при смене оружия.
 - 2.9.7 — готово: Siph, `93a99d0`, `feat/siph-reload-editor`: пять стадий в F4, итоги, проверка синхронизации и экспорта.
-- 2.9.8 — в работе: Siph, `feat/siph-reload-tests`, `02cc822`. Согласована диагностика ввода и повторная проверка CirrusReloadStages. Файлы: ReloadTransitions, ReloadTest.client/server, ReloadTrace.
+- 2.9.8 — в работе: Siph, `feat/siph-reload-tests`, `5046d75`. Один успешный CirrusReloadStages на двух клиентах. Повторный запуск заблокирован в Studio. Файлы: ReloadTransitions, ReloadTest.client/server, ReloadTrace.
 - 2.10 — свободно: баллистика и пробитие.
 - 2.11 — свободно: компенсация задержки.
 - 2.12 — свободно: эффекты, звук и хитмаркеры.
