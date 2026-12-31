@@ -15,6 +15,8 @@
 
 ## Задачи
 
+- 2.9.9 — в работе: Siph, `feat/siph-empty-reload-fire`. Исправить отмену перезарядки кнопкой огня при пустом магазине. Файлы: `src/shared/Simulation.luau`, `src/shared/Weapons/WeaponState.luau`, `tests/ReloadTransitions.luau`, `src/client/ReloadTest.client.luau`, `src/server/ReloadTest.server.luau`, `docs/WEAPON_DESIGN.md`. Проверки обоих стволов и сетевой прогон.
+
 - 2.C1 — на проверке: Siph, `feat/siph-m4-gold-camo`. GoldContours запечён под существующие UV M4A1: 12 карт 2048×2048, рендеры обеих сторон из готовых карт, Blender-файл и архив. Исправлена проекция боковин, проверены PNG и архив. Файлы: `docs/M4A1_CAMO.md`, локальные материалы `Desktop/Cirrus Camos/M4A1-GoldContours-v1`. Загрузка и плейтест ожидают разрешённой папки MCP и выбора владельца ассетов. Игровой код и модель в Studio не менялись.
 
 | № | Задача | Какие файлы | Кто | Ветка | Статус |
