@@ -34,8 +34,11 @@ function Slots.switch(root: Attributes, loadout: { read [number]: Definition }, 
 	swap("Magazine", previous.MagazineSize, nextWeapon.MagazineSize)
 	swap("Reserve", previous.StartingReserve, nextWeapon.StartingReserve)
 	swap("FireMode", 1, 1)
-	swap("ReloadLeft", 0, 0)
-	swap("ReloadDuration", 0, 0)
+	-- Убирая оружие, сохраняем завершённую стадию, но не частичный таймер.
+	if (root:GetAttribute("ReloadLeft") or 0) > 0 then
+		root:SetAttribute("AutoReloadPaused", true)
+		root:SetAttribute("ReloadLeft", 0)
+	end
 	swap("ReloadStage", "Ready", "Ready")
 	swap("NeedsBolt", false, false)
 	swap("AutoReloadPaused", false, false)

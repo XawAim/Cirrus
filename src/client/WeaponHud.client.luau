@@ -65,14 +65,18 @@ local function setup(character: Model)
 		local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 		local mode = rifle.Modes[root:GetAttribute("FireMode") or 1] or rifle.Modes[1]
 		local loading = (root:GetAttribute("ReloadLeft") or 0) > 0
+		local stage = root:GetAttribute("ReloadStage")
 		ammo.Text = if studio and rifle.InfiniteAmmo == 1 then "∞" else string.format("%02d  /  %02d", mag, reserve)
 		local action = if (root:GetAttribute("EquipLeft") or 0) > 0
 			then "СМЕНА"
+			elseif studio and rifle.InfiniteAmmo == 1 then string.upper(mode)
+			elseif stage == "MagOut" then if loading then "ВСТАВКА" else "БЕЗ МАГАЗИНА"
+			elseif stage == "MagIn" then if loading then "ЗАТВОР" else "НУЖЕН ЗАТВОР"
 			elseif loading then "ПЕРЕЗАРЯДКА"
 			else string.upper(mode)
 		status.Text = `{rifle.Id}    •    {action}`
 	end
-	for _, name in { "Magazine", "Reserve", "FireMode", "ReloadLeft", "WeaponSlot", "EquipLeft" } do
+	for _, name in { "Magazine", "Reserve", "FireMode", "ReloadLeft", "ReloadStage", "WeaponSlot", "EquipLeft" } do
 		root:GetAttributeChangedSignal(name):Connect(update)
 	end
 	if tuning then

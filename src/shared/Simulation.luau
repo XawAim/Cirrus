@@ -183,7 +183,11 @@ local function stepPlayer(player: Player, dt: number)
 	local magazine = root:GetAttribute("Magazine") or rifle.MagazineSize
 	local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 	local infinite = tuning ~= nil and rifle.InfiniteAmmo == 1
-	local reload = if infinite then 0 else root:GetAttribute("ReloadLeft") or 0
+	local reload = root:GetAttribute("ReloadLeft") or 0
+	if infinite and reload > 0 then
+		root:SetAttribute("AutoReloadPaused", true)
+		reload = 0
+	end
 	local stage = root:GetAttribute("ReloadStage") or "Ready"
 	local reloadTap = pressed(character, context, "Reload")
 	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
@@ -330,7 +334,6 @@ local function stepPlayer(player: Player, dt: number)
 		stance = "Sprint"
 	end
 	if equip > 0 then
-		-- Перезарядка убранного оружия продолжится только после доставания.
 		fire, pending = false, false
 	elseif not infinite and (reload > 0 or reloadTap or (magazine == 0 and reserve > 0 and autoReload)) then
 		local state: WeaponState.ReloadState = {
@@ -342,10 +345,12 @@ local function stepPlayer(player: Player, dt: number)
 			Reloading = reload > 0,
 		}
 		if state.Reloading then
-			if WeaponState.canContinueReload(stance) then
+			if not tap and WeaponState.canContinueReload(stance) then
 				reload = WeaponState.tickReload(state, root:GetAttribute("ReloadDuration"), reload, dt)
 			else
 				WeaponState.cancelReload(state)
+				root:SetAttribute("AutoReloadPaused", true)
+				fire, pending = false, false
 				reload = 0
 			end
 		elseif WeaponState.beginReload(state, stance, not grounded) then

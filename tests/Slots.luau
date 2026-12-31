@@ -29,9 +29,11 @@ assert(slots.switch(root, loadout, 1), "return to rifle")
 assert(data.Magazine == 30 and data.Reserve == 90 and not data.AutoReloadPaused, "rifle unchanged")
 data.Magazine, data.Reserve, data.EquipLeft = 12, 64, 0
 data.FireMode, data.ReloadLeft, data.AimProgress, data.Burst = 2, 0.72, 1, 7
+data.ReloadStage, data.NeedsBolt = "MagIn", true
 for _ = 1, 10 do
 	assert(slots.switch(root, loadout, 2), "switch to empty pistol")
 	assert(data.Magazine == 0 and data.Reserve == 14 and data.AutoReloadPaused, "no free ammo")
+	assert(data.ReloadStage == "Ready" and not data.NeedsBolt, "pistol has its own stage")
 	assert(
 		data.AimProgress == 0 and data.Burst == 0 and data.FireMode == 1 and data.ReloadLeft == 0,
 		"independent state"
@@ -39,9 +41,10 @@ for _ = 1, 10 do
 	data.EquipLeft = 0
 	assert(slots.switch(root, loadout, 1), "draw rifle")
 	assert(
-		data.Magazine == 12 and data.Reserve == 64 and data.FireMode == 2 and data.ReloadLeft == 0.72,
-		"resume rifle"
+		data.Magazine == 12 and data.Reserve == 64 and data.FireMode == 2 and data.ReloadLeft == 0,
+		"switch interrupts reload"
 	)
+	assert(data.ReloadStage == "MagIn" and data.NeedsBolt and data.AutoReloadPaused, "bolt still required")
 	data.EquipLeft = 0
 end
 assert(damage.calculate(pistol, "UpperTorso", 5) == 50, "four torso hits")

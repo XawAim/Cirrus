@@ -59,10 +59,16 @@ for _, definition in { rifle, require("../src/shared/Config/M19") } do
 		local left = Weapon.tickReload(state, duration, duration, dt)
 		assert(state.Stage == "MagOut" and state.Magazine == 0 and state.Reserve == initial + 4, "retain rounds")
 		assert(not Weapon.beginReload(state, "Sprint", false), "ignore repeat")
+		Weapon.cancelReload(state)
+		assert(not Weapon.canFire(state) and Weapon.beginReload(state, "Walk", false), "resume insertion")
+		assert(math.abs(Weapon.remaining(state, duration) - left) < 1e-6, "skip completed removal")
 		left = Weapon.tickReload(state, duration, left, dt)
 		assert(state.Magazine == initial + 4 and state.Reserve == 0, "partial load")
 		if initial == 0 then
 			assert(state.Stage == "MagIn" and not Weapon.canFire(state), "bolt required")
+			Weapon.cancelReload(state)
+			assert(Weapon.beginReload(state, "Walk", false), "resume bolt with no reserve")
+			assert(math.abs(Weapon.remaining(state, duration) - dt) < 1e-6, "only bolt left")
 			left = Weapon.tickReload(state, duration, left, dt)
 		end
 		assert(left == 0 and Weapon.canFire(state), "ready after last marker")
