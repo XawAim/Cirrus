@@ -15,7 +15,7 @@
 
 ## Задачи
 
-- 2.9.9 — в работе: Siph, `feat/siph-empty-reload-fire`. Исправить отмену перезарядки кнопкой огня при пустом магазине. Файлы: `src/shared/Simulation.luau`, `src/shared/Weapons/WeaponState.luau`, `tests/ReloadTransitions.luau`, `src/client/ReloadTest.client.luau`, `src/server/ReloadTest.server.luau`, `docs/WEAPON_DESIGN.md`. Проверки обоих стволов и сетевой прогон.
+- 2.9.9 — готово: Siph, `feat/siph-empty-reload-fire`, `1192c4e`. Fire отменяет перезарядку только до извлечения заряженного магазина; пустой магазин и незавершённый Bolt не прерываются. Проверены M4A1/M19 в CirrusReloadStages на двух клиентах с задержкой 50 мс в каждую сторону: оба прошли, пинг 102 мс, по 13 Fire и 4 выстрела, итог Ready 1/0. 10 файлов тестов Luau, StyLua, Selene и Rojo прошли. Файлы: Simulation, WeaponState, ReloadTransitions, клиентский и серверный ReloadTest, WEAPON_DESIGN.
 
 - 2.C1 — на проверке: Siph, `feat/siph-m4-gold-camo`. GoldContours запечён под существующие UV M4A1: 12 карт 2048×2048, рендеры обеих сторон из готовых карт, Blender-файл и архив. Исправлена проекция боковин, проверены PNG и архив. Файлы: `docs/M4A1_CAMO.md`, локальные материалы `Desktop/Cirrus Camos/M4A1-GoldContours-v1`. Загрузка и плейтест ожидают разрешённой папки MCP и выбора владельца ассетов. Игровой код и модель в Studio не менялись.
 
