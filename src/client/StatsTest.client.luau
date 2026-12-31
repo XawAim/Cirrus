@@ -19,6 +19,7 @@ local function start()
 	local damage = require(weapons:WaitForChild("Damage"))
 	local accuracy = require(weapons:WaitForChild("Accuracy"))
 	local hp = require(shared:WaitForChild("Config"):WaitForChild("Combat")).MaxHealth
+	local stages = { MagOut = 250, MagIn = 650, EmptyMagOut = 400, EmptyMagIn = 750, Bolt = 350 }
 	local function report()
 		local profile = tuning.loadout[1]
 		if profile.Damage.UpperTorso ~= 35 then
@@ -26,6 +27,11 @@ local function start()
 		end
 		local result = stats(profile, "UpperTorso", 10, hp, "Stand", damage, accuracy)
 		local source = require(script.Parent:WaitForChild("WeaponExport"))(profile)
+		for key, ms in stages do
+			if profile.ReloadMs[key] ~= ms or not source:find(`  {key} = {ms},`, 1, true) then
+				return
+			end
+		end
 		if result and source:find("UpperTorso = 35,") and tuning.loadout[2].Damage.UpperTorso == 50 then
 			event:FireServer(result.ms)
 		end
@@ -33,7 +39,11 @@ local function start()
 	tuning.changed:Connect(report)
 	report()
 	if game:GetService("Players").LocalPlayer.Name == writer then
-		assert(tuning.apply(1, { ["Damage.UpperTorso"] = 35 }))
+		local patch: { [string]: number } = { ["Damage.UpperTorso"] = 35 }
+		for key, ms in stages do
+			patch["ReloadMs." .. key] = ms
+		end
+		assert(tuning.apply(1, patch))
 	end
 end
 workspace:GetAttributeChangedSignal("StatsWriter"):Connect(start)

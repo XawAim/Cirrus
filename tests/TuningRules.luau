@@ -7,6 +7,11 @@ local pistol = require("../src/shared/Config/M19")
 for _, original in { rifle, pistol } do
 	local base = rules.studioDefaults(original)
 	local limits = rules.schema(base)
+	local custom = assert(rules.apply(base, limits, { ["ReloadMs.Bolt"] = 321 }), "custom bolt")
+	assert(custom.ReloadMs.Bolt == 321 and original.ReloadMs.Bolt ~= 321, "independent reload profile")
+	for _, invalid in { 0, 0.5, 10001, math.huge } do
+		assert(not rules.apply(base, limits, { ["ReloadMs.MagIn"] = invalid }), "invalid insertion time")
+	end
 	local unlimited = rules.apply(base, limits, { InfiniteAmmo = 1 })
 	assert(unlimited.InfiniteAmmo == 1 and base.InfiniteAmmo == 0, "Studio ammo default")
 	assert(not rules.apply(base, limits, { InfiniteAmmo = 0.5 }), "Binary ammo switch")

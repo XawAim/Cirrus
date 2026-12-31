@@ -7,16 +7,15 @@ local tuning = require(weapons:WaitForChild("StudioTuning"))
 local loadout = require(weapons:WaitForChild("Loadout"))
 
 local pages = {
-	{
+	[1] = {
 		{ "RPM", "Темп · выстрелов/мин" },
 		{ "MagazineSize", "Магазин · патронов" },
 		{ "StartingReserve", "Начальный запас · патронов" },
-		{ "ReloadMs", "Перезарядка · мс" },
 		{ "EquipMs", "Доставание · мс" },
 		{ "SprintToFireMs.Sprint", "Спринт → выстрел · мс" },
 		{ "SprintToFireMs.TacSprint", "Так. спринт → выстрел · мс" },
 	},
-	{
+	[2] = {
 		{ "Damage.Head", "Голова" },
 		{ "Damage.UpperTorso", "Верх торса" },
 		{ "Damage.LowerTorso", "Низ торса" },
@@ -24,7 +23,7 @@ local pages = {
 		{ "Damage.Legs", "Ноги" },
 		{ "TransitionMeters", "Длина перехода урона · м" },
 	},
-	{
+	[3] = {
 		{ "Falloff.1.FromMeters", "1 · Начало падения, м" },
 		{ "Falloff.1.Damage", "1 · Урон в верх торса" },
 		{ "Falloff.2.FromMeters", "2 · Начало падения, м" },
@@ -33,12 +32,19 @@ local pages = {
 		{ "Falloff.3.Damage", "3 · Урон в верх торса" },
 		{ "Ballistics.MaxMeters", "Предельная дальность · м" },
 	},
-	{
+	[4] = {
 		{ "Aim.EnterMs", "Вход в прицел · мс" },
 		{ "Aim.ExitMs", "Выход из прицела · мс" },
 		{ "Aim.SlideMs", "Прицел в слайде · мс" },
 		{ "Aim.Zoom", "Увеличение · ×" },
 		{ "AimSpeed", "Скорость движения в ADS · ×" },
+	},
+	[11] = {
+		{ "ReloadMs.MagOut", "Обычная · извлечение, мс" },
+		{ "ReloadMs.MagIn", "Обычная · вставка, мс" },
+		{ "ReloadMs.EmptyMagOut", "Пустая · извлечение, мс" },
+		{ "ReloadMs.EmptyMagIn", "Пустая · вставка, мс" },
+		{ "ReloadMs.Bolt", "Пустая · затвор, мс" },
 	},
 }
 
@@ -66,6 +72,9 @@ return function(panel: Frame)
 	local undo: TextButton
 	local reset: TextButton
 	local infinite: TextButton
+	local reloadButton: TextButton
+	local normalTotal = ui.label(frame, "", 16, 295, 332, 14, ui.accent)
+	local emptyTotal = ui.label(frame, "", 16, 321, 332, 14, ui.accent)
 	local visuals = require(script.Parent:WaitForChild("ShotVisuals"))(frame)
 	local accuracyFields: (number, any, (string) -> number) -> { { string } }?
 	local graphOpen = false
@@ -79,6 +88,22 @@ return function(panel: Frame)
 		end
 		local draft = drafts[slot]
 		local dirty = next(draft) ~= nil
+		local function value(key: string): number
+			return draft[key] or read(slot, key)
+		end
+		local reloadPage = page == 11
+		reloadButton.Visible = page == 1 or reloadPage
+		normalTotal.Visible, emptyTotal.Visible = reloadPage, reloadPage
+		if reloadButton.Visible then
+			local normal = value("ReloadMs.MagOut") + value("ReloadMs.MagIn")
+			local empty = value("ReloadMs.EmptyMagOut") + value("ReloadMs.EmptyMagIn") + value("ReloadMs.Bolt")
+			normalTotal.Text = `Обычная перезарядка: {normal} мс`
+			emptyTotal.Text = `Пустой магазин: {empty} мс`
+			reloadButton.Text = if reloadPage
+				then "‹  К стрельбе"
+				else `Перезарядка  ·  {normal} / {empty} мс  ›`
+			reloadButton.Position = UDim2.fromOffset(16, if reloadPage then 368 else 330)
+		end
 		visuals.Visible = page == 5
 		reset.Visible = not visuals.Visible
 		undo.Visible = not visuals.Visible
@@ -91,18 +116,13 @@ return function(panel: Frame)
 			.. (if enabled then "ВКЛ" else "ВЫКЛ")
 		ui.select(infinite, enabled)
 		for i, b in tabs do
-			ui.select(b, page == i)
+			ui.select(b, page == i or (reloadPage and i == 1))
 		end
 		graphButton.Visible = page == 7 and not graphOpen
 		drawGraph(graphOpen, slot, draft)
 		drawStats(page == 10, loadout[slot], tuning.limits[slot], draft)
-		local fields = accuracyFields(
-			if graphOpen or page == 10 then 0 else page,
-			loadout[slot].Accuracy,
-			function(key: string)
-				return draft[key] or read(slot, key)
-			end
-		) or pages[page]
+		local fields = accuracyFields(if graphOpen or page >= 10 then 0 else page, loadout[slot].Accuracy, value)
+			or pages[page]
 		for i, show in rows do
 			local field = fields and fields[i]
 			if field then
@@ -138,6 +158,11 @@ return function(panel: Frame)
 	end
 
 	accuracyFields = accuracy.new(frame, refresh)
+	reloadButton = ui.button(frame, "ReloadStages", "", 16, 330, 332, function()
+		page = if page == 11 then 1 else 11
+		confirm = false
+		refresh()
+	end)
 	drawStats = require(script.Parent:WaitForChild("StatsPanel"))(frame, refresh)
 	graphButton = ui.button(frame, "Chart", "График отдачи", 16, 293, 332, function()
 		graphOpen = true

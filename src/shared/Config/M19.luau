@@ -22,7 +22,7 @@ return freeze({
 	AimSpeed = 0.83,
 	MagazineSize = 17,
 	StartingReserve = 51,
-	ReloadMs = 1350,
+	ReloadMs = freeze({ MagOut = 675, MagIn = 675, EmptyMagOut = 450, EmptyMagIn = 450, Bolt = 450 }),
 	Modes = freeze({ "Semi" }),
 	RPM = 400,
 	Accuracy = freeze({

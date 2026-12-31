@@ -59,23 +59,24 @@ for _, definition in { rifle, require("../src/shared/Config/M19") } do
 	for _, initial in { 0, 7 } do
 		local state = Weapon.new(definition)
 		state.Magazine, state.Reserve = initial, 4
-		local duration = definition.ReloadMs / 1000
-		local dt = duration / (if initial == 0 then 3 else 2)
 		assert(Weapon.beginReload(state, "Walk", false), "start timed reload")
-		local left = Weapon.tickReload(state, duration, duration, dt)
+		local duration, afterOut, afterIn = Weapon.reloadTiming(state, definition.ReloadMs)
+		assert(duration == (if definition.Id == "M4A1" then 1.8 else 1.35), "preserve default duration")
+		local dt = duration / (if initial == 0 then 3 else 2)
+		local left = Weapon.tickReload(state, duration, dt, afterOut, afterIn)
 		assert(state.Stage == "MagOut" and state.Magazine == 0 and state.Reserve == initial + 4, "retain rounds")
 		assert(not Weapon.beginReload(state, "Sprint", false), "ignore repeat")
 		Weapon.cancelReload(state)
 		assert(not Weapon.canFire(state) and Weapon.beginReload(state, "Walk", false), "resume insertion")
-		assert(math.abs(Weapon.remaining(state, duration) - left) < 1e-6, "skip completed removal")
-		left = Weapon.tickReload(state, duration, left, dt)
+		assert(math.abs(Weapon.reloadTiming(state, definition.ReloadMs) - left) < 1e-6, "skip completed removal")
+		left = Weapon.tickReload(state, left, dt, afterOut, afterIn)
 		assert(state.Magazine == initial + 4 and state.Reserve == 0, "partial load")
 		if initial == 0 then
 			assert(state.Stage == "MagIn" and not Weapon.canFire(state), "bolt required")
 			Weapon.cancelReload(state)
 			assert(Weapon.beginReload(state, "Walk", false), "resume bolt with no reserve")
-			assert(math.abs(Weapon.remaining(state, duration) - dt) < 1e-6, "only bolt left")
-			left = Weapon.tickReload(state, duration, left, dt)
+			assert(math.abs(Weapon.reloadTiming(state, definition.ReloadMs) - dt) < 1e-6, "only bolt left")
+			left = Weapon.tickReload(state, left, dt, afterOut, afterIn)
 		end
 		assert(left == 0 and Weapon.canFire(state), "ready after last marker")
 	end
@@ -83,6 +84,28 @@ end
 local fast = Weapon.new(rifle)
 fast.Magazine = 0
 assert(Weapon.beginReload(fast, "Walk", false), "start fast reload")
-assert(Weapon.tickReload(fast, 0.001, 0.001, 1 / 60) == 0, "cross all markers")
+assert(Weapon.tickReload(fast, 0.003, 1 / 60, 0.002, 0.001) == 0, "cross all markers")
 assert(Weapon.canFire(fast) and fast.Magazine == 30 and fast.Reserve == 60, "single refill")
+local custom = { MagOut = 250, MagIn = 650, EmptyMagOut = 400, EmptyMagIn = 750, Bolt = 350 }
+for _, empty in { false, true } do
+	local state = Weapon.new(rifle)
+	state.Magazine = if empty then 0 else 1
+	assert(Weapon.beginReload(state, "Walk", false), "custom start")
+	local left, out, inserted = Weapon.reloadTiming(state, custom)
+	assert(left == (if empty then 1.5 else 0.9), "custom total")
+	left = Weapon.tickReload(state, left, if empty then 0.399 else 0.249, out, inserted)
+	assert(state.Stage == "Ready", "no early removal")
+	left = Weapon.tickReload(state, left, 0.001, out, inserted)
+	assert(state.Stage == "MagOut", "custom removal")
+	Weapon.cancelReload(state)
+	assert(Weapon.beginReload(state, "Walk", false), "custom resume")
+	left, out, inserted = Weapon.reloadTiming(state, custom)
+	assert(left == (if empty then 1.1 else 0.65), "custom remaining time")
+	left = Weapon.tickReload(state, left, if empty then 0.75 else 0.65, out, inserted)
+	if empty then
+		assert(state.Stage == "MagIn" and not Weapon.canFire(state), "custom bolt required")
+		left = Weapon.tickReload(state, left, 0.35, out, inserted)
+	end
+	assert(left == 0 and Weapon.canFire(state), "custom ready")
+end
 print("WeaponState: OK")

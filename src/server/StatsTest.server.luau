@@ -34,4 +34,8 @@ repeat
 	task.wait(0.2)
 until (reports[clients[1]] and reports[clients[2]]) or os.clock() > deadline
 local hit = damage.calculate(tuning.loadout[1], "UpperTorso", 10)
-service:EndTest(`Damage={hit}, client 1/2 (375 ms, ping): {reports[clients[1]]}/{reports[clients[2]]}`)
+local ms = tuning.loadout[1].ReloadMs
+local normal, empty = ms.MagOut + ms.MagIn, ms.EmptyMagOut + ms.EmptyMagIn + ms.Bolt
+service:EndTest(
+	`Damage={hit}, reload={normal}/{empty} ms, client 1/2 (375 ms, ping): {reports[clients[1]]}/{reports[clients[2]]}`
+)

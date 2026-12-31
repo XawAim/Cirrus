@@ -121,24 +121,40 @@ function WeaponState.advance(state: ReloadState, marker: "MagOut" | "MagIn" | "B
 	return true
 end
 
--- До появления маркеров анимации делим общее время поровну между действиями.
-function WeaponState.remaining(state: ReloadState, duration: number): number
-	local steps = if state.NeedsBolt then 3 else 2
-	local done = if state.Stage == "MagIn" then 2 elseif state.Stage == "MagOut" then 1 else 0
-	return duration * (steps - done) / steps
+type ReloadMs = {
+	read MagOut: number,
+	read MagIn: number,
+	read EmptyMagOut: number,
+	read EmptyMagIn: number,
+	read Bolt: number,
+}
+
+-- Остаток и два порога в секундах. Сохраняем их при старте, чтобы изменение
+-- профиля в Studio не сдвигало маркеры уже начатой перезарядки.
+function WeaponState.reloadTiming(state: ReloadState, ms: ReloadMs): (number, number, number)
+	local removal = if state.NeedsBolt then ms.EmptyMagOut else ms.MagOut
+	local insertion = if state.NeedsBolt then ms.EmptyMagIn else ms.MagIn
+	local bolt = if state.NeedsBolt then ms.Bolt else 0
+	local left = bolt
+	if state.Stage ~= "MagIn" then
+		left += insertion
+	end
+	if state.Stage == "Ready" then
+		left += removal
+	end
+	return left / 1000, (insertion + bolt) / 1000, bolt / 1000
 end
 
-function WeaponState.tickReload(state: ReloadState, duration: number, left: number, dt: number): number
+function WeaponState.tickReload(state: ReloadState, left: number, dt: number, afterOut: number, afterIn: number): number
 	if not state.Reloading then
 		return 0
 	end
 	left -= dt
-	local interval = duration / (if state.NeedsBolt then 3 else 2)
 	-- Один шаг симуляции может пересечь несколько маркеров короткой перезарядки.
-	if state.Stage == "Ready" and left <= duration - interval + 1e-6 then
+	if state.Stage == "Ready" and left <= afterOut + 1e-6 then
 		WeaponState.advance(state, "MagOut")
 	end
-	if state.Stage == "MagOut" and left <= (if state.NeedsBolt then interval else 0) + 1e-6 then
+	if state.Stage == "MagOut" and left <= afterIn + 1e-6 then
 		WeaponState.advance(state, "MagIn")
 	end
 	if state.Stage == "MagIn" and left <= 1e-6 then

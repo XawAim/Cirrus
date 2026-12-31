@@ -370,7 +370,13 @@ local function stepPlayer(player: Player, dt: number)
 		}
 		if state.Reloading then
 			if not tap and WeaponState.canContinueReload(stance) then
-				reload = WeaponState.tickReload(state, humanoid:GetAttribute("ReloadDuration"), reload, dt)
+				reload = WeaponState.tickReload(
+					state,
+					reload,
+					dt,
+					humanoid:GetAttribute("AfterMagOut"),
+					humanoid:GetAttribute("AfterMagIn")
+				)
 			else
 				WeaponState.cancelReload(state)
 				root:SetAttribute("AutoReloadPaused", true)
@@ -378,10 +384,11 @@ local function stepPlayer(player: Player, dt: number)
 				reload = 0
 			end
 		elseif WeaponState.beginReload(state, stance, not grounded or launch) then
-			local duration = rifle.ReloadMs / 1000
-			humanoid:SetAttribute("ReloadDuration", duration)
+			local left, afterOut, afterIn = WeaponState.reloadTiming(state, rifle.ReloadMs)
+			humanoid:SetAttribute("AfterMagOut", afterOut)
+			humanoid:SetAttribute("AfterMagIn", afterIn)
 			root:SetAttribute("AutoReloadPaused", false)
-			reload = WeaponState.remaining(state, duration)
+			reload = left
 		end
 		magazine, reserve, stage = state.Magazine, state.Reserve, state.Stage
 		root:SetAttribute("ReloadStage", stage)

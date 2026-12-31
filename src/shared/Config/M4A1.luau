@@ -22,8 +22,7 @@ return freeze({
 	AimSpeed = 0.65,
 	MagazineSize = 30,
 	StartingReserve = 90,
-	-- Временный таймер до подключения маркеров анимации в 2.9.
-	ReloadMs = 1800,
+	ReloadMs = freeze({ MagOut = 900, MagIn = 900, EmptyMagOut = 600, EmptyMagIn = 600, Bolt = 600 }),
 	Modes = freeze({ "Auto", "Semi" }),
 	RPM = 800,
 	Accuracy = freeze({
