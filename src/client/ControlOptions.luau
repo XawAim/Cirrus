@@ -10,7 +10,7 @@ return function(panel: Frame)
 		buttons[key] = {}
 		local width = 336 / #labels
 		for i, label in labels do
-			buttons[key][i] = ui.button(group, key .. i, label, (i - 1) * width, y + 21, width - 4, function()
+			buttons[key][i] = ui.button(group, key .. i, label, (i - 1) * width, y + 16, width - 4, function()
 				if key == "Independent" then
 					settings.independent = i == 2
 				else
@@ -19,18 +19,20 @@ return function(panel: Frame)
 				end
 				settings.changed:Fire()
 			end)
+			buttons[key][i].Size = UDim2.fromOffset(width - 4, 24)
 		end
 	end
 	choices("RunMode", "Спринт", 0, { "Нажатие", "Держать", "Авто", "Авто такт." })
-	choices("HoldCrouch", "Присед", 53, { "Переключение", "Удержание" })
-	choices("LowExit", "После слайда", 106, { "Встать", "Присесть" })
-	choices("ToggleAim", "Прицеливание (ADS)", 159, { "Удержание", "Переключение" })
+	choices("HoldCrouch", "Присед", 44, { "Переключение", "Удержание" })
+	choices("LowExit", "После слайда", 88, { "Встать", "Присесть" })
+	choices("ToggleAim", "Прицеливание (ADS)", 132, { "Удержание", "Переключение" })
 	choices(
 		"Independent",
 		"Угол обзора в прицеле",
-		212,
+		176,
 		{ "Зависит от FOV", "Независимый" }
 	)
+	choices("ManualReloadOnly", "Автоперезарядка", 220, { "Вкл", "Выкл" })
 	return function(visible: boolean)
 		group.Visible = visible
 		if not visible then

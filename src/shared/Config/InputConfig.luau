@@ -15,6 +15,7 @@ local InputConfig = {
 		HoldCrouch = {},
 		LowExit = {},
 		ToggleAim = {},
+		ManualReloadOnly = {},
 		Leap = { Enum.KeyCode.Space },
 		Prone = { Enum.KeyCode.X },
 		Aim = { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 },

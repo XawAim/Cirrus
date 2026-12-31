@@ -18,20 +18,33 @@ local root = {
 assert(slots.select(1, false, true, false) == 2, "2 selects pistol")
 assert(slots.select(2, true, false, false) == 1, "1 selects rifle")
 assert(slots.select(2, false, false, true) == 1, "gamepad swap")
-assert(not slots.switch(root, loadout, 1) and not slots.switch(root, loadout, 3), "invalid or repeated selection")
-assert(slots.switch(root, loadout, 2), "first draw")
+local stored: { [string]: any } = {}
+local storage = {
+	GetAttribute = function(_: any, key: string)
+		return stored[key]
+	end,
+	SetAttribute = function(_: any, key: string, value: any)
+		stored[key] = value
+	end,
+}
+assert(
+	not slots.switch(root, loadout, 1, storage) and not slots.switch(root, loadout, 3, storage),
+	"invalid or repeated selection"
+)
+assert(slots.switch(root, loadout, 2, storage), "first draw")
+assert(data.StoredMagazine == nil and stored.StoredMagazine == 30, "separate attribute budget")
 assert(data.Magazine == 17 and data.Reserve == 51 and data.EquipLeft == 0.24, "pistol load")
-assert(not slots.switch(root, loadout, 1), "no interruption during draw")
+assert(not slots.switch(root, loadout, 1, storage), "no interruption during draw")
 assert(#pistol.Modes == 1 and pistol.Modes[1] == "Semi", "no automatic fire")
 data.Magazine, data.Reserve, data.EquipLeft = 0, 14, 0
 data.AutoReloadPaused = true
-assert(slots.switch(root, loadout, 1), "return to rifle")
+assert(slots.switch(root, loadout, 1, storage), "return to rifle")
 assert(data.Magazine == 30 and data.Reserve == 90 and not data.AutoReloadPaused, "rifle unchanged")
 data.Magazine, data.Reserve, data.EquipLeft = 12, 64, 0
 data.FireMode, data.ReloadLeft, data.AimProgress, data.Burst = 2, 0.72, 1, 7
 data.ReloadStage, data.NeedsBolt = "MagIn", true
 for _ = 1, 10 do
-	assert(slots.switch(root, loadout, 2), "switch to empty pistol")
+	assert(slots.switch(root, loadout, 2, storage), "switch to empty pistol")
 	assert(data.Magazine == 0 and data.Reserve == 14 and data.AutoReloadPaused, "no free ammo")
 	assert(data.ReloadStage == "Ready" and not data.NeedsBolt, "pistol has its own stage")
 	assert(
@@ -39,7 +52,7 @@ for _ = 1, 10 do
 		"independent state"
 	)
 	data.EquipLeft = 0
-	assert(slots.switch(root, loadout, 1), "draw rifle")
+	assert(slots.switch(root, loadout, 1, storage), "draw rifle")
 	assert(
 		data.Magazine == 12 and data.Reserve == 64 and data.FireMode == 2 and data.ReloadLeft == 0,
 		"switch interrupts reload"

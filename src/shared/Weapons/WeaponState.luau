@@ -67,6 +67,16 @@ function WeaponState.canStartReload(stance: string, airborne: boolean): boolean
 	return WeaponState.canContinueReload(stance) and (stance == "Slide" or not airborne)
 end
 
+function WeaponState.wantsAutoReload(
+	magazine: number,
+	reserve: number,
+	stage: Stage,
+	paused: boolean,
+	manualOnly: boolean
+): boolean
+	return magazine == 0 and reserve > 0 and stage == "Ready" and not paused and not manualOnly
+end
+
 function WeaponState.beginReload(state: ReloadState, stance: string, airborne: boolean): boolean
 	if state.Reloading or not WeaponState.canStartReload(stance, airborne) then
 		return false

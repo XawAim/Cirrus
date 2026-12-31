@@ -28,7 +28,7 @@ local settings = {
 	slot = 1,
 	open = false,
 	independent = false,
-	controls = { RunMode = 0, HoldCrouch = 0, LowExit = 0, ToggleAim = 0 } :: { [string]: number },
+	controls = { RunMode = 0, HoldCrouch = 0, LowExit = 0, ToggleAim = 0, ManualReloadOnly = 0 } :: { [string]: number },
 	controlsChanged = Instance.new("BindableEvent"),
 	preview = "",
 	viewAim = 0,
@@ -100,7 +100,7 @@ function settings.export(): string
 	table.insert(lines, `-- {loadout[settings.slot].Id}.Aim`)
 	table.insert(lines, `Sensitivity = {p.values.Sensitivity},`)
 	table.insert(lines, `-- Independent: {settings.independent}`)
-	for _, key in { "RunMode", "HoldCrouch", "LowExit", "ToggleAim" } do
+	for _, key in { "RunMode", "HoldCrouch", "LowExit", "ToggleAim", "ManualReloadOnly" } do
 		table.insert(lines, `-- {key}: {settings.controls[key]}`)
 	end
 	return table.concat(lines, "\n")

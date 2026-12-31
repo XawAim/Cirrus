@@ -16,7 +16,7 @@ local function apply()
 	for mode, name in { "HoldSprint", "AutoSprint", "AutoTacSprint" } do
 		actions[name]:Fire(choices.RunMode == mode)
 	end
-	for _, name in { "HoldCrouch", "LowExit", "ToggleAim" } do
+	for _, name in { "HoldCrouch", "LowExit", "ToggleAim", "ManualReloadOnly" } do
 		actions[name]:Fire(choices[name] == 1)
 	end
 end

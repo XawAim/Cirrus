@@ -138,7 +138,7 @@ local function stepPlayer(player: Player, dt: number)
 	)
 	local equip = math.max(0, (root:GetAttribute("EquipLeft") or 0) - dt)
 	root:SetAttribute("EquipLeft", equip)
-	if stance ~= "Mantle" and requested ~= slot and Slots.switch(root, loadout, requested) then
+	if stance ~= "Mantle" and requested ~= slot and Slots.switch(root, loadout, requested, humanoid) then
 		slot = requested
 		equip = root:GetAttribute("EquipLeft")
 		character:SetAttribute("QueuedShot", false)
@@ -146,7 +146,7 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local rifle = loadout[slot]
 	if tuning then
-		tuning.syncAmmo(root, slot)
+		tuning.syncAmmo(root, slot, humanoid)
 	end
 	local toggle = isActionPressed(context, "ToggleAim")
 	local modeChanged = toggle ~= (root:GetAttribute("ToggleAim") == true)
@@ -190,7 +190,18 @@ local function stepPlayer(player: Player, dt: number)
 		reload = 0
 	end
 	local stage = root:GetAttribute("ReloadStage") or "Ready"
-	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
+	local autoReload = magazine == 0
+		and WeaponState.wantsAutoReload(
+			magazine,
+			reserve,
+			stage,
+			root:GetAttribute("AutoReloadPaused") == true,
+			isActionPressed(context, "ManualReloadOnly")
+		)
+	-- Только новое нажатие. Во время перезарядки оно занято её отменой.
+	if tap and not infinite and equip <= 0 and reload <= 0 and magazine == 0 then
+		humanoid:SetAttribute("DryFireCount", (humanoid:GetAttribute("DryFireCount") or 0) + 1)
+	end
 	local cooldown = character:GetAttribute("FireDelay") or 0
 	local pending = character:GetAttribute("QueuedShot") == true
 	local sprintDelay = math.max(0, (root:GetAttribute("SprintFireLeft") or 0) - dt)
@@ -348,7 +359,7 @@ local function stepPlayer(player: Player, dt: number)
 		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
 	if equip > 0 then
 		fire, pending = false, false
-	elseif not infinite and (reload > 0 or reloadTap or (magazine == 0 and reserve > 0 and autoReload)) then
+	elseif not infinite and (reload > 0 or reloadTap or autoReload) then
 		local state: WeaponState.ReloadState = {
 			Definition = rifle,
 			Magazine = magazine,
@@ -359,7 +370,7 @@ local function stepPlayer(player: Player, dt: number)
 		}
 		if state.Reloading then
 			if not tap and WeaponState.canContinueReload(stance) then
-				reload = WeaponState.tickReload(state, root:GetAttribute("ReloadDuration"), reload, dt)
+				reload = WeaponState.tickReload(state, humanoid:GetAttribute("ReloadDuration"), reload, dt)
 			else
 				WeaponState.cancelReload(state)
 				root:SetAttribute("AutoReloadPaused", true)
@@ -368,7 +379,7 @@ local function stepPlayer(player: Player, dt: number)
 			end
 		elseif WeaponState.beginReload(state, stance, not grounded or launch) then
 			local duration = rifle.ReloadMs / 1000
-			root:SetAttribute("ReloadDuration", duration)
+			humanoid:SetAttribute("ReloadDuration", duration)
 			root:SetAttribute("AutoReloadPaused", false)
 			reload = WeaponState.remaining(state, duration)
 		end

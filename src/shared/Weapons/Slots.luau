@@ -19,15 +19,22 @@ end
 
 -- При двух слотах достаточно хранить активный и один запасной комплект.
 -- Всё изменяемое состояние лежит в атрибутах для отката симуляции.
-function Slots.switch(root: Attributes, loadout: { read [number]: Definition }, requested: number): boolean
+-- На корне уже лежат атрибуты анимации Roblox. Запасной слот хранит Humanoid,
+-- чтобы не превысить лимит 1024 байта на один объект при откате симуляции.
+function Slots.switch(
+	root: Attributes,
+	loadout: { read [number]: Definition },
+	requested: number,
+	storage: Attributes
+): boolean
 	local current = root:GetAttribute("WeaponSlot") or 1
 	if requested == current or not loadout[requested] or (root:GetAttribute("EquipLeft") or 0) > 0 then
 		return false
 	end
 	local function swap(key: string, initial: number | boolean | string, fallback: number | boolean | string)
 		local old = root:GetAttribute(key)
-		local stored = root:GetAttribute("Stored" .. key)
-		root:SetAttribute("Stored" .. key, if old == nil then initial else old)
+		local stored = storage:GetAttribute("Stored" .. key)
+		storage:SetAttribute("Stored" .. key, if old == nil then initial else old)
 		root:SetAttribute(key, if stored == nil then fallback else stored)
 	end
 	local previous, nextWeapon = loadout[current], loadout[requested]
