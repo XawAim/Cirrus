@@ -43,6 +43,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local menu = ui.box(gui, "Menu", 16, 0, 500, 492, ui.panel)
 local panel = ui.box(menu, "Panel", 136, 0, 364, 492, ui.panel)
 local options = require(script.Parent:WaitForChild("ControlOptions"))(panel)
+local editor = require(script.Parent:WaitForChild("WeaponEditor"))(panel)
 local controlFields = { [5] = spec("Sensitivity", "Чувствительность ADS", 0.1, 2, 2), [6] = general[5] }
 menu.Visible = false
 menu.AnchorPoint = Vector2.new(0, 0.5)
@@ -99,7 +100,9 @@ for i = 1, 6 do
 	rows[i] = ui.slider(panel, i, write)
 end
 local function updatePreview()
-	settings.preview = if not settings.open or page == "Controls"
+	settings.preview = if not settings.open
+			or page == "Controls"
+			or page == "Stats"
 		then ""
 		elseif page == "General" then (if slidePreview then "Slide" else "")
 		elseif page == "Grip" then gripPose
@@ -124,9 +127,10 @@ local toggle = ui.button(panel, "Preview", "", 16, 96, 332, function()
 	end
 	updatePreview()
 end)
-for i, name in { "Controls", "General", "Grip", "Hip", "ADS", "Sprint", "TacSprint" } do
+for i, name in { "Controls", "Stats", "General", "Grip", "Hip", "ADS", "Sprint", "TacSprint" } do
 	local titles = {
 		"Управление",
+		"Характеристики",
 		"Камера и ствол",
 		"Хват",
 		"От бедра",
@@ -159,7 +163,10 @@ local reset = ui.button(panel, "Reset", "", 16, 445, 140, function()
 		settings.reset()
 	end
 end)
+local exportButton: TextButton
 local function refresh()
+	local stats = page == "Stats"
+	editor(settings.open and stats, settings.slot)
 	if not settings.open then
 		return
 	end
@@ -172,9 +179,17 @@ local function refresh()
 	local isGeneral = page == "General"
 	local controls = page == "Controls"
 	options(controls)
-	toggle.Visible = not controls
-	reset.Text = if controls then "Сброс управления" else "Сброс оружия"
+	toggle.Visible = not controls and not stats
+	reset.Visible = not stats
+	exportButton.Visible = not stats
 	resetCamera.Visible = isGeneral
+	if stats then
+		for _, show in rows do
+			show(nil, 0)
+		end
+		return
+	end
+	reset.Text = if controls then "Сброс управления" else "Сброс оружия"
 	local active = if isGeneral then slidePreview else preview
 	toggle.Text = (if isGeneral then "Камера слайда" else "Предпросмотр позы")
 		.. (if active then "   •   ВКЛ" else "   •   ВЫКЛ")
@@ -213,7 +228,7 @@ ui.label(exportPanel, "Выдели текст и скопируй: ⌘C / Ctrl+
 ui.button(exportPanel, "Back", "Назад", 16, 387, 332, function()
 	exportPanel.Visible = false
 end)
-ui.button(panel, "Export", "Экспорт конфига", 164, 445, 184, function()
+exportButton = ui.button(panel, "Export", "Экспорт конфига", 164, 445, 184, function()
 	text.Text = settings.export()
 	exportPanel.Visible = true
 	text:CaptureFocus()

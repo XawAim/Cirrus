@@ -54,8 +54,8 @@ function ui.select(b: TextButton, active: boolean)
 end
 
 export type Spec = { key: string, title: string, min: number, max: number, decimals: number }
-function ui.slider(parent: Instance, index: number, write: (string, number) -> ())
-	local row = ui.box(parent, `Row{index}`, 16, 130 + (index - 1) * 49, 332, 46, ui.panel)
+function ui.slider(parent: Instance, index: number, write: (string, number) -> (), startY: number?)
+	local row = ui.box(parent, `Row{index}`, 16, (startY or 130) + (index - 1) * 49, 332, 46, ui.panel)
 	local title = ui.label(row, "", 0, 0, 238, 13, ui.ink)
 	local field = Instance.new("TextBox")
 	field.Name = "Number"
