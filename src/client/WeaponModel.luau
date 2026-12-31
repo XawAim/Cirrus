@@ -1,6 +1,7 @@
 --!strict
 -- Готовим копию каждого оружия один раз, не меняя исходные модели в Assets.
 local storage = game:GetService("ReplicatedStorage")
+local applyGold = require(script.Parent:WaitForChild("FullGold"))
 local WeaponModel = {}
 export type Rig = {
 	model: Model,
@@ -11,6 +12,7 @@ export type Rig = {
 	resize: (number, Vector3, Vector3) -> (),
 }
 type View = {
+	read Camo: string?,
 	read ModelPath: { string },
 	read Length: number,
 	read SightHinges: { [string]: Vector3 },
@@ -34,6 +36,9 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		return nil
 	end
 	local model = template:Clone()
+	if id == "M4A1" and cfg.Camo == "FullGold" then
+		applyGold(model, storage:FindFirstChild("M4A1FullGold"))
+	end
 	model.Name = id .. "_Viewmodel"
 	local scale = cfg.Length / model:GetExtentsSize().X
 	local pivot = model:GetPivot()

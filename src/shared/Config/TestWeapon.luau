@@ -15,6 +15,7 @@ return table.freeze({
 	MantlePose = CFrame.new(0.56, -0.74, -0.54) * CFrame.Angles(-0.6, 0.35, 0.55),
 	ViewScale = 1.082,
 	ModelPath = { "Assets", "Weapons", "M4A1", "M4A1_Mike4" },
+	Camo = "FullGold",
 	Length = 3.65,
 	-- Локальные оси шарниров и высота линии прицеливания до масштабирования.
 	SightHinges = {
