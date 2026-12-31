@@ -17,6 +17,9 @@ local JumpState = require(script.Parent.JumpState)
 local Contacts = require(script.Parent.MovementContacts)
 local Mantle = require(script.Parent.Mantle)
 local loadout = require(script.Parent.Weapons.Loadout)
+local tuning = if RunService:IsStudio() and RunService:IsRunning()
+	then require(script.Parent.Weapons.StudioTuning)
+	else nil
 local Slots = require(script.Parent.Weapons.Slots)
 local FireControl = require(script.Parent.Weapons.FireControl)
 local WeaponState = require(script.Parent.Weapons.WeaponState)
@@ -142,6 +145,9 @@ local function stepPlayer(player: Player, dt: number)
 		character:SetAttribute("Aiming", false)
 	end
 	local rifle = loadout[slot]
+	if tuning then
+		tuning.syncAmmo(root, slot)
+	end
 	local toggle = isActionPressed(context, "ToggleAim")
 	local modeChanged = toggle ~= (root:GetAttribute("ToggleAim") == true)
 	if modeChanged then
@@ -322,11 +328,9 @@ local function stepPlayer(player: Player, dt: number)
 		-- Перезарядка убранного оружия продолжится только после доставания.
 		fire, pending = false, false
 	elseif reload > 0 then
-		if reloadTap or not WeaponState.canContinueReload(stance) then
+		-- Повторный Reload уже учтён в pressed и не прерывает текущий таймер.
+		if not WeaponState.canContinueReload(stance) then
 			reload = 0
-			if reloadTap and magazine == 0 then
-				root:SetAttribute("AutoReloadPaused", true)
-			end
 		else
 			reload = math.max(0, reload - dt)
 			if reload <= 0 then
