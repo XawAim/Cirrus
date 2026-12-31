@@ -1,6 +1,7 @@
 --!strict
 local ui = require(script.Parent:WaitForChild("TunerControls"))
 local accuracy = require(script.Parent:WaitForChild("AccuracyEditor"))
+local chart = require(script.Parent:WaitForChild("RecoilChart"))
 local weapons = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Weapons")
 local tuning = require(weapons:WaitForChild("StudioTuning"))
 local loadout = require(weapons:WaitForChild("Loadout"))
@@ -67,6 +68,9 @@ return function(panel: Frame)
 	local infinite: TextButton
 	local visuals = require(script.Parent:WaitForChild("ShotVisuals"))(frame)
 	local accuracyFields: (number, any, (string) -> number) -> { { string } }?
+	local graphOpen = false
+	local graphButton: TextButton
+	local drawGraph: (boolean, number, { [string]: number }) -> ()
 
 	local function refresh()
 		if not frame.Visible then
@@ -88,7 +92,9 @@ return function(panel: Frame)
 		for i, b in tabs do
 			ui.select(b, page == i)
 		end
-		local fields = accuracyFields(page, loadout[slot].Accuracy, function(key: string)
+		graphButton.Visible = page == 7 and not graphOpen
+		drawGraph(graphOpen, slot, draft)
+		local fields = accuracyFields(if graphOpen then 0 else page, loadout[slot].Accuracy, function(key: string)
 			return draft[key] or read(slot, key)
 		end) or pages[page]
 		for i, show in rows do
@@ -126,6 +132,15 @@ return function(panel: Frame)
 	end
 
 	accuracyFields = accuracy.new(frame, refresh)
+	graphButton = ui.button(frame, "Chart", "График отдачи", 16, 293, 332, function()
+		graphOpen = true
+		confirm = false
+		refresh()
+	end)
+	drawGraph = chart.new(frame, function()
+		graphOpen = false
+		refresh()
+	end)
 	local function write(key: string, n: number)
 		if not busy then
 			n /= accuracy.scale(key)
@@ -161,6 +176,7 @@ return function(panel: Frame)
 		end
 		tabs[i] = ui.button(frame, `Page{i}`, title, x, if i <= 5 then 23 else 57, widths[i], function()
 			confirm = false
+			graphOpen = false
 			page = i
 			refresh()
 		end)

@@ -11,6 +11,7 @@ local stances = {
 	{ "Dive", "Нырок" },
 	{ "ADS", "Прицел (ADS)" },
 }
+AccuracyEditor.stances = stances
 
 -- Доли хранятся в конфиге от 0 до 1. Черновик всегда в единицах конфига.
 function AccuracyEditor.scale(key: string): number
