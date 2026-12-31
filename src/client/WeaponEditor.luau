@@ -69,6 +69,7 @@ return function(panel: Frame)
 	local visuals = require(script.Parent:WaitForChild("ShotVisuals"))(frame)
 	local accuracyFields: (number, any, (string) -> number) -> { { string } }?
 	local graphOpen = false
+	local drawStats: (boolean, any, any, any) -> ()
 	local graphButton: TextButton
 	local drawGraph: (boolean, number, { [string]: number }) -> ()
 
@@ -94,9 +95,14 @@ return function(panel: Frame)
 		end
 		graphButton.Visible = page == 7 and not graphOpen
 		drawGraph(graphOpen, slot, draft)
-		local fields = accuracyFields(if graphOpen then 0 else page, loadout[slot].Accuracy, function(key: string)
-			return draft[key] or read(slot, key)
-		end) or pages[page]
+		drawStats(page == 10, loadout[slot], tuning.limits[slot], draft)
+		local fields = accuracyFields(
+			if graphOpen or page == 10 then 0 else page,
+			loadout[slot].Accuracy,
+			function(key: string)
+				return draft[key] or read(slot, key)
+			end
+		) or pages[page]
 		for i, show in rows do
 			local field = fields and fields[i]
 			if field then
@@ -132,6 +138,7 @@ return function(panel: Frame)
 	end
 
 	accuracyFields = accuracy.new(frame, refresh)
+	drawStats = require(script.Parent:WaitForChild("StatsPanel"))(frame, refresh)
 	graphButton = ui.button(frame, "Chart", "График отдачи", 16, 293, 332, function()
 		graphOpen = true
 		confirm = false
@@ -157,7 +164,7 @@ return function(panel: Frame)
 		rows[i] = ui.slider(frame, i, write, 90, 39)
 	end
 	local x = 16
-	local widths = { 74, 50, 84, 44, 64, 76, 80, 82, 82 }
+	local widths = { 74, 50, 84, 44, 64, 57, 66, 65, 67, 61 }
 	for i, title in
 		{
 			"Стрельба",
@@ -169,6 +176,7 @@ return function(panel: Frame)
 			"Паттерн",
 			"Разброс",
 			"Возврат",
+			"Расчёт",
 		}
 	do
 		if i == 6 then
