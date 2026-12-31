@@ -1,5 +1,6 @@
 --!strict
 local ui = require(script.Parent:WaitForChild("TunerControls"))
+local accuracy = require(script.Parent:WaitForChild("AccuracyEditor"))
 local weapons = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Weapons")
 local tuning = require(weapons:WaitForChild("StudioTuning"))
 local loadout = require(weapons:WaitForChild("Loadout"))
@@ -65,6 +66,7 @@ return function(panel: Frame)
 	local reset: TextButton
 	local infinite: TextButton
 	local visuals = require(script.Parent:WaitForChild("ShotVisuals"))(frame)
+	local accuracyFields: (number, any, (string) -> number) -> { { string } }?
 
 	local function refresh()
 		if not frame.Visible then
@@ -86,19 +88,23 @@ return function(panel: Frame)
 		for i, b in tabs do
 			ui.select(b, page == i)
 		end
+		local fields = accuracyFields(page, loadout[slot].Accuracy, function(key: string)
+			return draft[key] or read(slot, key)
+		end) or pages[page]
 		for i, show in rows do
-			local field = pages[page] and pages[page][i]
+			local field = fields and fields[i]
 			if field then
 				local key = field[1]
 				local limit = tuning.limits[slot][key]
+				local scale = accuracy.scale(key)
 				local title = if draft[key] ~= nil then "• " .. field[2] else field[2]
 				show({
 					key = key,
 					title = title,
-					min = limit.min,
-					max = limit.max,
-					decimals = if limit.integer or key == "RPM" then 0 else 2,
-				}, draft[key] or read(slot, key))
+					min = limit.min * scale,
+					max = limit.max * scale,
+					decimals = if limit.integer or key == "RPM" then 0 elseif page >= 6 and scale == 1 then 3 else 2,
+				}, (draft[key] or read(slot, key)) * scale)
 			else
 				show(nil, 0)
 			end
@@ -119,8 +125,10 @@ return function(panel: Frame)
 		undo.TextColor3 = if undo.Interactable then ui.ink else ui.muted
 	end
 
+	accuracyFields = accuracy.new(frame, refresh)
 	local function write(key: string, n: number)
 		if not busy then
+			n /= accuracy.scale(key)
 			confirm = false
 			errors[slot] = nil
 			drafts[slot][key] = if read(slot, key) == n then nil else n
@@ -131,12 +139,27 @@ return function(panel: Frame)
 		write("InfiniteAmmo", 1 - (drafts[slot].InfiniteAmmo or loadout[slot].InfiniteAmmo))
 	end)
 	for i = 1, 7 do
-		rows[i] = ui.slider(frame, i, write, 56, 44)
+		rows[i] = ui.slider(frame, i, write, 90, 39)
 	end
 	local x = 16
-	local widths = { 74, 50, 84, 44, 64 }
-	for i, title in { "Стрельба", "Урон", "Дистанции", "ADS", "Следы" } do
-		tabs[i] = ui.button(frame, `Page{i}`, title, x, 23, widths[i], function()
+	local widths = { 74, 50, 84, 44, 64, 76, 80, 82, 82 }
+	for i, title in
+		{
+			"Стрельба",
+			"Урон",
+			"Дистанции",
+			"ADS",
+			"Следы",
+			"Отдача",
+			"Паттерн",
+			"Разброс",
+			"Возврат",
+		}
+	do
+		if i == 6 then
+			x = 16
+		end
+		tabs[i] = ui.button(frame, `Page{i}`, title, x, if i <= 5 then 23 else 57, widths[i], function()
 			confirm = false
 			page = i
 			refresh()

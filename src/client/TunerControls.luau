@@ -70,9 +70,9 @@ function ui.slider(parent: Instance, index: number, write: (string, number) -> (
 	field.BorderSizePixel = 0
 	field.ClearTextOnFocus = false
 	field.Parent = row
-	local bar = ui.box(row, "Slider", 0, 21, 238, 23, ui.panel)
+	local bar = ui.box(row, "Slider", 0, 21, 238, math.min(23, stepY - 21), ui.panel)
 	bar.Active = true
-	local rail = ui.box(bar, "Track", 0, 10, 238, 3, ui.field)
+	local rail = ui.box(bar, "Track", 0, math.floor((bar.Size.Y.Offset - 3) / 2), 238, 3, ui.field)
 	local fill = ui.box(rail, "Fill", 0, 0, 0, 3, ui.accent)
 	local knob = ui.box(rail, "Handle", 0, -4, 9, 11, ui.accent)
 	knob.AnchorPoint = Vector2.new(0.5, 0)
@@ -111,7 +111,13 @@ function ui.slider(parent: Instance, index: number, write: (string, number) -> (
 	field.FocusLost:Connect(function()
 		local s = spec
 		local v = tonumber((field.Text:gsub(",", ".")))
-		if s and v and v == v and math.abs(v) < math.huge then
+		if
+			s
+			and v
+			and v == v
+			and math.abs(v) < math.huge
+			and v ~= tonumber(string.format("%." .. s.decimals .. "f", value))
+		then
 			apply(s, v)
 		else
 			show(s, value)

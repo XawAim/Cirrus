@@ -22,7 +22,7 @@ end
 
 return function(parent: Frame)
 	assert(game:GetService("RunService"):IsStudio())
-	local panel = ui.box(parent, "ShotVisuals", 0, 56, 364, 398, ui.panel)
+	local panel = ui.box(parent, "ShotVisuals", 0, 90, 364, 364, ui.panel)
 	local folder = Instance.new("Folder")
 	folder.Name = "StudioShotVisuals"
 	folder.Parent = workspace
