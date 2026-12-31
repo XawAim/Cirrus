@@ -154,6 +154,7 @@ local function stepPlayer(player: Player, dt: number)
 		root:SetAttribute("ToggleAim", toggle)
 	end
 	local aimTap = pressed(character, context, "Aim")
+	local reloadTap = pressed(character, context, "Reload")
 	local aim = Aim.intent(
 		toggle,
 		character:GetAttribute("Aiming") == true,
@@ -189,7 +190,6 @@ local function stepPlayer(player: Player, dt: number)
 		reload = 0
 	end
 	local stage = root:GetAttribute("ReloadStage") or "Ready"
-	local reloadTap = pressed(character, context, "Reload")
 	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
 	local cooldown = character:GetAttribute("FireDelay") or 0
 	local pending = character:GetAttribute("QueuedShot") == true
@@ -272,6 +272,10 @@ local function stepPlayer(player: Player, dt: number)
 			and not (aim or fire or pending)
 			and Mantle.start(character, root, forward)
 		then
+			if reload > 0 then
+				root:SetAttribute("ReloadLeft", 0)
+				root:SetAttribute("AutoReloadPaused", true)
+			end
 			character:SetAttribute("Aiming", false)
 			Mantle.step(character, root, humanoid, dt)
 			return
@@ -285,16 +289,20 @@ local function stepPlayer(player: Player, dt: number)
 		if idle >= cfg.SprintGrace and (stance == "Sprint" or stance == "TacSprint") then
 			stance = "Walk"
 		end
-		if moving and not (aim or fire or pending) and mode >= 2 and stance == "Walk" and cooldown <= 0 then
-			stance = if mode == 3 and tac > 0 then "TacSprint" else "Sprint"
+		local canTac = tac > 0 and reload <= 0
+		if
+			moving
+			and not (aim or fire or pending)
+			and mode >= 2
+			and cooldown <= 0
+			and (stance == "Walk" or (stance == "Sprint" and mode == 3 and canTac))
+		then
+			stance = if mode == 3 and canTac then "TacSprint" else "Sprint"
 		elseif sprint and moving and not (aim or fire or pending) then
-			stance = if stance == "Sprint" and tac > 0
+			stance = if stance == "Sprint" and canTac
 				then "TacSprint"
 				elseif stance == "TacSprint" then stance
 				else "Sprint"
-		end
-		if stance == "TacSprint" and reload > 0 then
-			stance = "Sprint"
 		end
 		local running = stance == "Sprint" or stance == "TacSprint"
 		local dot = forward:Dot(move)
@@ -331,8 +339,13 @@ local function stepPlayer(player: Player, dt: number)
 	character:SetAttribute("DropLeft", drop)
 	stance = Posture.apply(character, humanoid, root, old, stance, dt)
 	if reload > 0 and stance == "TacSprint" then
+		-- Выход из слайда тоже может запросить TacSprint.
 		stance = "Sprint"
+		boost = 0
 	end
+	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
+	local launch, airborne, carry, rebound =
+		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
 	if equip > 0 then
 		fire, pending = false, false
 	elseif not infinite and (reload > 0 or reloadTap or (magazine == 0 and reserve > 0 and autoReload)) then
@@ -353,7 +366,7 @@ local function stepPlayer(player: Player, dt: number)
 				fire, pending = false, false
 				reload = 0
 			end
-		elseif WeaponState.beginReload(state, stance, not grounded) then
+		elseif WeaponState.beginReload(state, stance, not grounded or launch) then
 			local duration = rifle.ReloadMs / 1000
 			root:SetAttribute("ReloadDuration", duration)
 			root:SetAttribute("AutoReloadPaused", false)
@@ -408,9 +421,6 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local speed = (cfg.Speeds[stance] or 0) * (if stance == "TacSprint" and boost > 0 then cfg.CancelBoost else 1)
 	speed *= 1 + (rifle.AimSpeed - 1) * Aim.blend(root:GetAttribute("AimProgress") or 0)
-	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
-	local launch, airborne, carry, rebound =
-		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
 	local momentum = previous
 	local incoming = momentum
 	if stance == "Slide" then
