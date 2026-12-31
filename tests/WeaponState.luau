@@ -49,4 +49,28 @@ assert(Weapon.canTacSprint(b) and not Weapon.canFire(b), "bolt pending")
 assert(Weapon.beginReload(b, "Walk", false) and Weapon.advance(b, "Bolt"), "resume bolt")
 assert(b.Magazine == 4 and b.Reserve == 0 and Weapon.canFire(b) and Weapon.canTacSprint(b), "partial refill")
 assert(not Weapon.beginReload(b, "Walk", false), "empty reserve")
+for _, definition in { rifle, require("../src/shared/Config/M19") } do
+	for _, initial in { 0, 7 } do
+		local state = Weapon.new(definition)
+		state.Magazine, state.Reserve = initial, 4
+		local duration = definition.ReloadMs / 1000
+		local dt = duration / (if initial == 0 then 3 else 2)
+		assert(Weapon.beginReload(state, "Walk", false), "start timed reload")
+		local left = Weapon.tickReload(state, duration, duration, dt)
+		assert(state.Stage == "MagOut" and state.Magazine == 0 and state.Reserve == initial + 4, "retain rounds")
+		assert(not Weapon.beginReload(state, "Sprint", false), "ignore repeat")
+		left = Weapon.tickReload(state, duration, left, dt)
+		assert(state.Magazine == initial + 4 and state.Reserve == 0, "partial load")
+		if initial == 0 then
+			assert(state.Stage == "MagIn" and not Weapon.canFire(state), "bolt required")
+			left = Weapon.tickReload(state, duration, left, dt)
+		end
+		assert(left == 0 and Weapon.canFire(state), "ready after last marker")
+	end
+end
+local fast = Weapon.new(rifle)
+fast.Magazine = 0
+assert(Weapon.beginReload(fast, "Walk", false), "start fast reload")
+assert(Weapon.tickReload(fast, 0.001, 0.001, 1 / 60) == 0, "cross all markers")
+assert(Weapon.canFire(fast) and fast.Magazine == 30 and fast.Reserve == 60, "single refill")
 print("WeaponState: OK")

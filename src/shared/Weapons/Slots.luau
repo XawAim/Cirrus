@@ -24,7 +24,7 @@ function Slots.switch(root: Attributes, loadout: { read [number]: Definition }, 
 	if requested == current or not loadout[requested] or (root:GetAttribute("EquipLeft") or 0) > 0 then
 		return false
 	end
-	local function swap(key: string, initial: number | boolean, fallback: number | boolean)
+	local function swap(key: string, initial: number | boolean | string, fallback: number | boolean | string)
 		local old = root:GetAttribute(key)
 		local stored = root:GetAttribute("Stored" .. key)
 		root:SetAttribute("Stored" .. key, if old == nil then initial else old)
@@ -35,6 +35,9 @@ function Slots.switch(root: Attributes, loadout: { read [number]: Definition }, 
 	swap("Reserve", previous.StartingReserve, nextWeapon.StartingReserve)
 	swap("FireMode", 1, 1)
 	swap("ReloadLeft", 0, 0)
+	swap("ReloadDuration", 0, 0)
+	swap("ReloadStage", "Ready", "Ready")
+	swap("NeedsBolt", false, false)
 	swap("AutoReloadPaused", false, false)
 	root:SetAttribute("EquipLeft", nextWeapon.EquipMs / 1000)
 	root:SetAttribute("AimProgress", 0)

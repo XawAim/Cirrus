@@ -184,6 +184,7 @@ local function stepPlayer(player: Player, dt: number)
 	local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 	local infinite = tuning ~= nil and rifle.InfiniteAmmo == 1
 	local reload = if infinite then 0 else root:GetAttribute("ReloadLeft") or 0
+	local stage = root:GetAttribute("ReloadStage") or "Ready"
 	local reloadTap = pressed(character, context, "Reload")
 	local autoReload = root:GetAttribute("AutoReloadPaused") ~= true
 	local cooldown = character:GetAttribute("FireDelay") or 0
@@ -193,7 +194,8 @@ local function stepPlayer(player: Player, dt: number)
 		sprintDelay = 0
 	end
 	if
-		(aim or (fire and reload <= 0 and (infinite or magazine > 0))) and (stance == "Sprint" or stance == "TacSprint")
+		(aim or (fire and reload <= 0 and (infinite or (stage == "Ready" and magazine > 0))))
+		and (stance == "Sprint" or stance == "TacSprint")
 	then
 		local delayMs = if stance == "Sprint" then rifle.SprintToFireMs.Sprint else rifle.SprintToFireMs.TacSprint
 		sprintDelay = delayMs / 1000
@@ -330,27 +332,33 @@ local function stepPlayer(player: Player, dt: number)
 	if equip > 0 then
 		-- Перезарядка убранного оружия продолжится только после доставания.
 		fire, pending = false, false
-	elseif reload > 0 then
-		-- Повторный Reload уже учтён в pressed и не прерывает текущий таймер.
-		if not WeaponState.canContinueReload(stance) then
-			reload = 0
-		else
-			reload = math.max(0, reload - dt)
-			if reload <= 0 then
-				magazine, reserve = FireControl.refill(magazine, reserve, rifle.MagazineSize)
+	elseif not infinite and (reload > 0 or reloadTap or (magazine == 0 and reserve > 0 and autoReload)) then
+		local state: WeaponState.ReloadState = {
+			Definition = rifle,
+			Magazine = magazine,
+			Reserve = reserve,
+			Stage = stage,
+			NeedsBolt = root:GetAttribute("NeedsBolt") == true,
+			Reloading = reload > 0,
+		}
+		if state.Reloading then
+			if WeaponState.canContinueReload(stance) then
+				reload = WeaponState.tickReload(state, root:GetAttribute("ReloadDuration"), reload, dt)
+			else
+				WeaponState.cancelReload(state)
+				reload = 0
 			end
+		elseif WeaponState.beginReload(state, stance, not grounded) then
+			local duration = rifle.ReloadMs / 1000
+			root:SetAttribute("ReloadDuration", duration)
+			root:SetAttribute("AutoReloadPaused", false)
+			reload = WeaponState.remaining(state, duration)
 		end
-	elseif
-		not infinite
-		and WeaponState.canStartReload(stance, not grounded)
-		and reserve > 0
-		and magazine < rifle.MagazineSize
-		and (reloadTap or (magazine == 0 and autoReload))
-	then
-		root:SetAttribute("AutoReloadPaused", false)
-		reload = rifle.ReloadMs / 1000
+		magazine, reserve, stage = state.Magazine, state.Reserve, state.Stage
+		root:SetAttribute("ReloadStage", stage)
+		root:SetAttribute("NeedsBolt", state.NeedsBolt)
 	end
-	if reload > 0 or (magazine == 0 and not infinite) then
+	if reload > 0 or (not infinite and (stage ~= "Ready" or magazine == 0)) then
 		fire, pending = false, false
 	end
 	local shot, delayLeft = FireControl.step(cooldown, dt, 60 / rifle.RPM, fire or pending)

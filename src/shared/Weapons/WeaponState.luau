@@ -20,14 +20,16 @@ export type Shot<TVector> = {
 }
 
 export type Stage = "Ready" | "MagOut" | "MagIn"
-export type State = {
+export type ReloadState = {
 	Definition: Definition,
-	Mode: string,
 	Magazine: number,
 	Reserve: number,
 	Reloading: boolean,
 	Stage: Stage,
 	NeedsBolt: boolean,
+}
+export type State = ReloadState & {
+	Mode: string,
 	AttachmentIds: { string },
 }
 
@@ -44,11 +46,11 @@ function WeaponState.new(definition: Definition): State
 	}
 end
 
-function WeaponState.canFire(state: State): boolean
+function WeaponState.canFire(state: ReloadState): boolean
 	return not state.Reloading and state.Stage == "Ready" and state.Magazine > 0
 end
 
-function WeaponState.canTacSprint(state: State): boolean
+function WeaponState.canTacSprint(state: ReloadState): boolean
 	return not state.Reloading
 end
 
@@ -65,7 +67,7 @@ function WeaponState.canStartReload(stance: string, airborne: boolean): boolean
 	return WeaponState.canContinueReload(stance) and (stance == "Slide" or not airborne)
 end
 
-function WeaponState.beginReload(state: State, stance: string, airborne: boolean): boolean
+function WeaponState.beginReload(state: ReloadState, stance: string, airborne: boolean): boolean
 	if state.Reloading or not WeaponState.canStartReload(stance, airborne) then
 		return false
 	end
@@ -79,12 +81,12 @@ function WeaponState.beginReload(state: State, stance: string, airborne: boolean
 	return true
 end
 
-function WeaponState.cancelReload(state: State)
+function WeaponState.cancelReload(state: ReloadState)
 	state.Reloading = false
 end
 
 -- Stage хранит последний завершённый маркер, в том числе после ручной отмены.
-function WeaponState.advance(state: State, marker: "MagOut" | "MagIn" | "Bolt"): boolean
+function WeaponState.advance(state: ReloadState, marker: "MagOut" | "MagIn" | "Bolt"): boolean
 	if not state.Reloading then
 		return false
 	end
@@ -107,6 +109,32 @@ function WeaponState.advance(state: State, marker: "MagOut" | "MagIn" | "Bolt"):
 	state.NeedsBolt = false
 	state.Reloading = false
 	return true
+end
+
+-- До появления маркеров анимации делим общее время поровну между действиями.
+function WeaponState.remaining(state: ReloadState, duration: number): number
+	local steps = if state.NeedsBolt then 3 else 2
+	local done = if state.Stage == "MagIn" then 2 elseif state.Stage == "MagOut" then 1 else 0
+	return duration * (steps - done) / steps
+end
+
+function WeaponState.tickReload(state: ReloadState, duration: number, left: number, dt: number): number
+	if not state.Reloading then
+		return 0
+	end
+	left -= dt
+	local interval = duration / (if state.NeedsBolt then 3 else 2)
+	-- Один шаг симуляции может пересечь несколько маркеров короткой перезарядки.
+	if state.Stage == "Ready" and left <= duration - interval + 1e-6 then
+		WeaponState.advance(state, "MagOut")
+	end
+	if state.Stage == "MagOut" and left <= (if state.NeedsBolt then interval else 0) + 1e-6 then
+		WeaponState.advance(state, "MagIn")
+	end
+	if state.Stage == "MagIn" and left <= 1e-6 then
+		WeaponState.advance(state, "Bolt")
+	end
+	return if state.Reloading then left else 0
 end
 
 return table.freeze(WeaponState)

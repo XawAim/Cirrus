@@ -138,6 +138,8 @@ function tuning.syncAmmo(root: BasePart, slot: number)
 	root:SetAttribute("Magazine", current[slot].MagazineSize)
 	root:SetAttribute("Reserve", current[slot].StartingReserve)
 	root:SetAttribute("ReloadLeft", 0)
+	root:SetAttribute("ReloadStage", "Ready")
+	root:SetAttribute("NeedsBolt", false)
 	root:SetAttribute("AutoReloadPaused", false)
 end
 return table.freeze(tuning)
