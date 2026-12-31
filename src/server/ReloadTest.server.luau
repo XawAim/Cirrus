@@ -10,20 +10,27 @@ end
 
 local players = game:GetService("Players")
 local reports: { [Player]: string } = {}
+local storage = game:GetService("ReplicatedStorage")
+local record = require(storage:WaitForChild("Shared"):WaitForChild("ReloadTrace"))
+local finish: { [Player]: () -> string } = {}
+local clientLogs: { [Player]: string } = {}
 local event = Instance.new("RemoteEvent")
 event.Name = "ReloadTestReport"
-event.OnServerEvent:Connect(function(player: Player, result: any)
+event.OnServerEvent:Connect(function(player: Player, result: any, log: any)
 	if
 		player.Parent == players
 		and player:GetAttribute("ReloadTestSlot")
 		and not reports[player]
 		and type(result) == "string"
 		and #result <= 300
+		and type(log) == "string"
+		and #log <= 4096
 	then
 		reports[player] = result
+		clientLogs[player] = log
 	end
 end)
-event.Parent = game:GetService("ReplicatedStorage")
+event.Parent = storage
 local deadline = os.clock() + 60
 local clients: { Player } = {}
 repeat
@@ -40,11 +47,19 @@ local expected = "Ready,MagOut,MagOut,Ready,MagOut,MagIn,MagIn"
 for slot, player in clients do
 	local character = player.Character :: Model
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
+	local counts: { [string]: number } = {}
+	finish[player] = record(character, root, function(action: string, down: boolean)
+		if down then
+			counts[action] = (counts[action] or 0) + 1
+		end
+		event:FireClient(player, action, down)
+	end)
 	root.CFrame = CFrame.new(spawnPad.Position + Vector3.new(if slot == 1 then -45 else 45, 4, 0))
 	local trace: { string } = {}
 	local result =
 		{ slot = slot, trace = trace, locks = 0, unlocks = 0, error = "", ping = 0, client = "", passed = false }
 	results[slot] = result
+	result.inputs = counts
 	local last, previous, held, tac = 0, "", false, false
 	local watching, boltConfirmed = false, false
 	run.PostSimulation:Connect(function()
@@ -101,11 +116,18 @@ for slot, player in clients do
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	result.ping = math.round(player:GetNetworkPing() * 1000)
 	result.client = reports[player] or "timeout"
+	result.clientLog = clientLogs[player]
+	result.serverLog = finish[player]()
 	result.final =
 		`{root:GetAttribute("ReloadStage")} {root:GetAttribute("Magazine")}/{root:GetAttribute("Reserve")} shots={character:GetAttribute(
 			"TestShots"
 		)}`
 	result.passed = result.client == "OK"
+		and result.inputs.Fire == 6
+		and result.inputs.Reload == 8
+		and result.inputs.Sprint == 10
+		and result.inputs.Primary == 1
+		and result.inputs.Secondary == slot
 		and result.error == ""
 		and result.locks == 5
 		and result.unlocks == 2

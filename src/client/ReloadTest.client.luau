@@ -10,9 +10,12 @@ local started = false
 
 local function test(slot: number, event: RemoteEvent)
 	local boltConfirmed = false
-	event.OnClientEvent:Connect(function(marker)
+	local confirmed: { [string]: boolean } = {}
+	event.OnClientEvent:Connect(function(marker: string, down: boolean?)
 		if marker == "Bolt" then
 			boltConfirmed = true
+		elseif down ~= nil then
+			confirmed[marker] = down
 		end
 	end)
 	local character = player.Character or player.CharacterAdded:Wait()
@@ -28,12 +31,6 @@ local function test(slot: number, event: RemoteEvent)
 	local fire, reload = bind(context:WaitForChild("Fire")), bind(context:WaitForChild("Reload"))
 	local sprint = bind(context:WaitForChild("Sprint"))
 	local selectSlot = { bind(context:WaitForChild("Primary")), bind(context:WaitForChild("Secondary")) }
-	local function tap(action: InputBinding)
-		action:Fire(true)
-		task.wait(0.12)
-		action:Fire(false)
-		task.wait(0.1)
-	end
 	local function waitFor(label: string, condition: () -> boolean)
 		local deadline = os.clock() + 6
 		while not condition() do
@@ -46,6 +43,26 @@ local function test(slot: number, event: RemoteEvent)
 			end
 			task.wait()
 		end
+	end
+	-- Как у Move, поддерживаем одно и то же состояние Scriptable до подтверждения.
+	-- Переходы true/false считаются на сервере: лишнее нажатие провалит тест.
+	local function edge(action: InputBinding, down: boolean, second: InputBinding?)
+		local name = (action.Parent :: Instance).Name
+		local other = if second then (second.Parent :: Instance).Name else nil
+		waitFor(`server {name}={down}`, function()
+			if confirmed[name] == down and (not other or confirmed[other] == down) then
+				return true
+			end
+			action:Fire(down)
+			if second then
+				second:Fire(down)
+			end
+			return false
+		end)
+	end
+	local function tap(action: InputBinding, second: InputBinding?)
+		edge(action, true, second)
+		edge(action, false, second)
 	end
 	local function left(): number
 		return root:GetAttribute("ReloadLeft") or 0
@@ -67,7 +84,6 @@ local function test(slot: number, event: RemoteEvent)
 		waitFor(`draw {to}`, function()
 			return (root:GetAttribute("WeaponSlot") or 1) == to and root:GetAttribute("EquipLeft") == 0
 		end)
-		task.wait(0.2)
 	end
 	local tuning = require(storage:WaitForChild("Shared"):WaitForChild("Weapons"):WaitForChild("StudioTuning"))
 	-- Оба клиента меняют только свой ствол. В каждом магазине по два патрона.
@@ -75,11 +91,11 @@ local function test(slot: number, event: RemoteEvent)
 		tuning.apply(slot, {
 			MagazineSize = 2,
 			StartingReserve = 3,
-			["ReloadMs.MagOut"] = 1300,
-			["ReloadMs.MagIn"] = 1300,
-			["ReloadMs.EmptyMagOut"] = 1300,
-			["ReloadMs.EmptyMagIn"] = 1300,
-			["ReloadMs.Bolt"] = 1300,
+			["ReloadMs.MagOut"] = 2000,
+			["ReloadMs.MagIn"] = 2000,
+			["ReloadMs.EmptyMagOut"] = 2000,
+			["ReloadMs.EmptyMagIn"] = 2000,
+			["ReloadMs.Bolt"] = 2000,
 		}),
 		"test tuning"
 	)
@@ -114,12 +130,7 @@ local function test(slot: number, event: RemoteEvent)
 			return stage() == marker and left() > 0
 		end)
 		local before = left()
-		sprint:Fire(true)
-		reload:Fire(true)
-		task.wait(0.16)
-		sprint:Fire(false)
-		reload:Fire(false)
-		task.wait(0.12)
+		tap(sprint, reload)
 		assert(stance() == "Sprint" and stage() == marker and left() > 0 and left() < before, `lock {marker}`)
 	end
 	local function checkUnlock()
@@ -169,7 +180,7 @@ local function test(slot: number, event: RemoteEvent)
 	tap(fire)
 	ammo(2, 0)
 	tap(reload)
-	assert(stage() == "MagIn" and left() > 0 and left() <= 1.3, "resume only bolt")
+	assert(stage() == "MagIn" and left() > 0 and left() <= 2, "resume only bolt")
 	-- Следующий Fire на сервере до Bolt считается повторной отменой.
 	-- Проверяем выстрел после подтверждения, а не на границе предсказанного кадра.
 	waitFor("confirmed bolt", function()
@@ -188,8 +199,11 @@ local function start()
 	end
 	started = true
 	local event = storage:WaitForChild("ReloadTestReport") :: RemoteEvent
+	local character = player.Character or player.CharacterAdded:Wait()
+	local trace = require(storage:WaitForChild("Shared"):WaitForChild("ReloadTrace"))
+	local finish = trace(character, character:WaitForChild("HumanoidRootPart"))
 	local ok, reason = pcall(test, slot, event)
-	event:FireServer(if ok then "OK" else tostring(reason))
+	event:FireServer(if ok then "OK" else tostring(reason), finish())
 end
 player:GetAttributeChangedSignal("ReloadTestSlot"):Connect(start)
 start()
