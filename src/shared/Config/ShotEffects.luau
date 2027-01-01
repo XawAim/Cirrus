@@ -5,4 +5,13 @@ local colors: { [string]: Color3 } = {
 	Kill = Color3.fromRGB(255, 77, 68),
 	HeadKill = Color3.fromRGB(255, 130, 36),
 }
-return table.freeze({ Colors = table.freeze(colors), HitSeconds = 0.17, KillSeconds = 0.32, DirectionSeconds = 0.85 })
+return table.freeze({
+	Colors = table.freeze(colors),
+	HitSeconds = 0.17,
+	KillSeconds = 0.32,
+	DirectionSeconds = 0.85,
+	BurstShots = 6,
+	BurstGap = 0.2,
+	MarkSeconds = 6,
+	MaxEffectStuds = 450,
+})

@@ -17,6 +17,7 @@ local ping: { [Player]: number } = {}
 local resistance: { [string]: number } = cfg.Resistance
 type Weapon = typeof(loadout[1])
 type Shot = {
+	tracer: boolean,
 	player: Player,
 	root: BasePart,
 	weapon: Weapon,
@@ -146,6 +147,11 @@ local function trace(shot: Shot, segment: Vector3, meters: number): Vector3?
 			return nil
 		end
 		local body = impact(shot, part, shot.meters + (meters - shot.meters) * distance / segment.Magnitude)
+		if body then
+			events.impact(shot.position + segment.Unit * distance, -segment.Unit, "Body")
+		elseif hit and not past then
+			events.impact(hit.Position, hit.Normal, hit.Material.Name)
+		end
 		if shot.passed >= cfg.MaxPenetrations then
 			return shot.position + segment.Unit * distance
 		end
@@ -174,6 +180,7 @@ local function advance(shot: Shot, dt: number): boolean
 		shot.meters = meters
 		return true
 	end
+	events.path(shot.origin, hit or endpoint, shot.player, shot.weapon.Id, shot.tracer)
 	if run:IsStudio() then
 		table.insert(pending, {
 			player = shot.player,
@@ -220,6 +227,7 @@ local function launch(
 		params.FilterDescendantsInstances = filter
 	end
 	local shot: Shot = {
+		tracer = events.fire(player, character, rifle.Id, rifle.TracerEvery, origin, direction),
 		rewindAt = if delay > 0 then clock - delay else nil,
 		ignored = { [character] = true },
 		player = player,

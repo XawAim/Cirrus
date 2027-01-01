@@ -6,6 +6,7 @@ local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local shared = storage:WaitForChild("Shared")
 local loadout = require(shared.Weapons.Loadout)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
+local effects = require(script.Parent:WaitForChild("WeaponEffects"))
 local configs = { require(shared.Config.TestWeapon), require(shared.Config.M19View) }
 local views: { [number]: WeaponModel.Rig } = {}
 for i, config in configs do
@@ -95,10 +96,11 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		and not menus.MenuIsOpen
 		and camera.CameraSubject == h
 	local shots = c:GetAttribute("TestShots") or 0
-	if shots > last then
+	local fired = shots > last
+	if fired then
 		kick = 1
 	end
-	last = shots
+	last = math.max(last, shots)
 	kick *= math.exp(-rifle.Accuracy.VisualDecay * dt)
 	local speed = math.min((c:GetAttribute("Momentum") or Vector3.zero).Magnitude / 14, 2)
 	if preview ~= "" then
@@ -138,6 +140,9 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		* CFrame.Angles(math.rad(rifle.Accuracy.VisualKick) * kick * weight, 0, 0)
 		* rig.align
 	model:PivotTo(camera.CFrame * weapon)
+	if fired and not settings.open then
+		effects.localShot(model, rifle.Id, camera)
+	end
 	local left = weapon * rig.left
 	-- Сначала отпускаем цевьё, затем ведём предплечье по дуге ниже прицела.
 	-- При обратном переходе возвращаем хват к моменту полного ADS.

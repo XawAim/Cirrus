@@ -7,6 +7,42 @@ event.Name = "CombatFeedback"
 event.Parent = shared
 local queue: { { player: Player, character: Model, kind: string, origin: Vector3? } } = {}
 local Events = {}
+local effects = Instance.new("UnreliableRemoteEvent")
+effects.Name = "ShotEffects"
+effects.Parent = shared
+type Packet = { kind: string, position: Vector3, vector: Vector3, detail: string, owner: number?, tracer: boolean? }
+local visuals: { Packet } = {}
+local counts: { [Model]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+
+function Events.fire(
+	player: Player,
+	character: Model,
+	id: string,
+	every: number,
+	origin: Vector3,
+	direction: Vector3
+): boolean
+	local weapons = counts[character] or {}
+	counts[character] = weapons
+	weapons[id] = (weapons[id] or 0) + 1
+	local tracer = feedback.tracer(weapons[id], every)
+	table.insert(
+		visuals,
+		{ kind = "Fire", position = origin, vector = direction, detail = id, owner = player.UserId, tracer = tracer }
+	)
+	return tracer
+end
+
+function Events.impact(position: Vector3, normal: Vector3, material: string)
+	table.insert(visuals, { kind = "Impact", position = position, vector = normal, detail = material })
+end
+
+function Events.path(origin: Vector3, endpoint: Vector3, player: Player, id: string, tracer: boolean)
+	table.insert(
+		visuals,
+		{ kind = "Path", position = origin, vector = endpoint, detail = id, owner = player.UserId, tracer = tracer }
+	)
+end
 
 function Events.damage(
 	shooter: Player,
@@ -37,5 +73,9 @@ game:GetService("RunService").PostSimulation:Connect(function()
 		end
 	end
 	table.clear(queue)
+	for _, packet in visuals do
+		effects:FireAllClients(packet)
+	end
+	table.clear(visuals)
 end)
 return Events
