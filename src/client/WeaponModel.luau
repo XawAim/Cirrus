@@ -31,6 +31,17 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		end
 		template = child
 	end
+	if id == "M4A1" and template.Parent then
+		local variant = template.Parent:FindFirstChild("M4A1_ChargingHandle")
+		if variant and variant:IsA("Model") then
+			for _, part in variant:GetDescendants() do
+				if part:IsA("BasePart") and part.Name:lower():find("charginghandle", 1, true) then
+					template = variant
+					break
+				end
+			end
+		end
+	end
 	if not template:IsA("Model") then
 		warn(`[Cirrus] {id}: ожидалась Model`)
 		return nil

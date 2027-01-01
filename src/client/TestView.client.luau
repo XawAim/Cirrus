@@ -7,6 +7,8 @@ local shared = storage:WaitForChild("Shared")
 local loadout = require(shared.Weapons.Loadout)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
 local ViewReload = require(script.Parent:WaitForChild("ViewReload"))
+local WeaponAction = require(script.Parent:WaitForChild("WeaponAction"))
+local actions: { [number]: WeaponAction.Motion } = {}
 local reloads: { [number]: typeof(ViewReload.new(Instance.new("Model"), false)) } = {}
 local effects = require(script.Parent:WaitForChild("WeaponEffects"))
 local audio = require(script.Parent:WaitForChild("ShotAudio"))
@@ -17,6 +19,7 @@ for i, config in configs do
 		local rig = WeaponModel.create(loadout[i].Id, config, settings.profiles[i].values.ViewScale)
 		if rig then
 			rig.resize(settings.profiles[i].values.ViewScale, settings.grips(i))
+			actions[i] = WeaponAction.new(rig.model, loadout[i].Id)
 			reloads[i] = ViewReload.new(rig.model, i == 2)
 			views[i] = rig
 		end
@@ -72,6 +75,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	if slot ~= active then
 		if views[active] then
 			reloads[active].reset()
+			actions[active].reset()
 			views[active].model.Parent = nil
 		end
 		active = slot
@@ -81,6 +85,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		if rig then
 			if rig.model.Parent then
 				reloads[slot].reset()
+				actions[slot].reset()
 			end
 			rig.model.Parent = nil
 		end
@@ -157,7 +162,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		empty = root:GetAttribute("NeedsBolt") == true
 	end
 	local reload = reloads[slot]
-	local motion = reload.update(dt, rifle.ReloadMs, stage, remaining, empty)
+	local motion, pull = reload.update(dt, rifle.ReloadMs, stage, remaining, empty)
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
 		* motion
@@ -165,6 +170,11 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		* CFrame.Angles(math.rad(rifle.Accuracy.VisualKick) * kick * weight, 0, 0)
 		* rig.align
 	model:PivotTo(camera.CFrame * weapon)
+	local action = actions[slot]
+	if fired and not settings.open then
+		action.fire()
+	end
+	local travel = action.apply(camera.CFrame * weapon, dt, pull, rig.scale / configs[slot].ViewScale)
 	if fired and not settings.open then
 		effects.localShot(model, rifle.Id, camera)
 		audio.fire(rifle.Id, camera.CFrame.Position, true)
@@ -178,6 +188,6 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		local rest = cfg.TacLeftRest + cfg.TacLeftSwing * (math.sin(phase) * speed / 2)
 		left = left:Lerp(rest, release) - Vector3.yAxis * (4 * release * (1 - release) * cfg.TacLeftDrop)
 	end
-	left = reload.hand(camera.CFrame, weapon, rig.right, left, stage == "MagOut" and remaining <= 0)
+	left = reload.hand(camera.CFrame, weapon, rig.right, left, stage == "MagOut" and remaining <= 0, travel)
 	poseArms(camera.CFrame, left, weapon * rig.right)
 end)

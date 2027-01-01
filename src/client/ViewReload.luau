@@ -57,10 +57,21 @@ function ViewReload.new(model: Model, pistol: boolean)
 		if tilt < 0.001 and left <= 0 then
 			tilt, reach, pull = 0, 0, 0
 		end
-		return CFrame.new(-0.13 * tilt, 0.09 * tilt, -0.12 * tilt + 0.09 * pull)
-			* CFrame.Angles(0.21 * tilt, 0.34 * tilt, -0.62 * tilt)
+		return CFrame.new(-0.13 * tilt, 0.09 * tilt, -0.12 * tilt + 0.09 * pull) * CFrame.Angles(
+			0.21 * tilt,
+			0.34 * tilt,
+			-0.62 * tilt
+		),
+			pull
 	end
-	local function hand(camera: CFrame, weapon: CFrame, right: Vector3, left: Vector3, missing: boolean): Vector3
+	local function hand(
+		camera: CFrame,
+		weapon: CFrame,
+		right: Vector3,
+		left: Vector3,
+		missing: boolean,
+		travel: number?
+	): Vector3
 		local delta = weapon:VectorToWorldSpace(Vector3.new(0, -0.85, 0) * drop)
 		local pivot = camera * weapon
 		for part, relative in magazine do
@@ -68,7 +79,11 @@ function ViewReload.new(model: Model, pistol: boolean)
 			part.CFrame = pivot * relative + camera:VectorToWorldSpace(delta)
 		end
 		local well = weapon * (right + Vector3.new(if pistol then 0 else -0.4, -0.15, 0.08))
-		local bolt = weapon * (right + Vector3.new(0.04, 0.27, 0.09))
+		local bolt = weapon
+			* (
+				right
+				+ Vector3.new((if pistol then 0.04 else 0.15) + (travel or 0), if pistol then 0.27 else 0.46, 0.09)
+			)
 		return (left:Lerp(well, reach) + delta):Lerp(bolt, pull)
 	end
 	return { update = update, hand = hand, reset = reset }

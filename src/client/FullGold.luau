@@ -31,6 +31,11 @@ return function(model: Model, folder: Instance?)
 			complete = false
 		end
 	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("MeshPart") and part.Name:lower():find("charginghandle", 1, true) then
+			parts[part] = "Receiver"
+		end
+	end
 	local preview = not complete and game:GetService("RunService"):IsStudio()
 	if not complete and not preview then
 		return

@@ -6,6 +6,7 @@ local loadout = require(shared.Weapons.Loadout)
 local profiles = require(shared.Config.ThirdPerson)
 local pose = require(shared.Weapons.ThirdPersonPose)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
+local WeaponAction = require(script.Parent:WaitForChild("WeaponAction"))
 local views = { require(shared.Config.TestWeapon), require(shared.Config.M19View) }
 local ThirdPerson = {}
 local templates: { [number]: WeaponModel.Rig } = {}
@@ -64,6 +65,8 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 	local weapon = loadout[slot]
 	local profile = profiles[weapon.Id]
 	local model = rig.model:Clone()
+	local mechanism = WeaponAction.new(model, weapon.Id)
+	local travel = 0
 	model.Name = weapon.Id .. "_ThirdPerson"
 	local mag: { BasePart } = {}
 	for _, part in model:GetDescendants() do
@@ -106,7 +109,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		local support = (transform * grip) * rig.left
 		local well = transform * Vector3.new(-0.1, -0.18, if slot == 1 then -0.4 else 0)
 		local hand = support:Lerp(well, reach) + Vector3.new(-0.28, -0.85, 0.32) * drop
-		hand = hand:Lerp(transform * Vector3.new(-0.12, 0.36, 0.22), pull)
+		hand = hand:Lerp(transform * Vector3.new(-0.12, 0.36, 0.12 + travel), pull)
 		if action == "TacSprint" then
 			hand = Vector3.new(-0.88, -0.15 + sway, -0.85)
 		end
@@ -118,12 +121,14 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 			end
 		end
 	end
-	local function render()
+	local function render(dt: number)
 		-- Кисть ограничена длиной руки. Оружие следует за реальной кистью.
-		model:PivotTo(CFrame.new(rh.Position) * root.CFrame.Rotation * transform.Rotation * grip)
+		local frame = CFrame.new(rh.Position) * root.CFrame.Rotation * transform.Rotation * grip
+		model:PivotTo(frame)
+		travel = mechanism.apply(frame, dt, pull, 1)
 	end
 	update(0)
-	render()
+	render(0)
 	model.Parent = workspace
 	return {
 		character = character,
@@ -134,6 +139,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		update = update,
 		render = render,
 		fire = function()
+			mechanism.fire()
 			kick = 1
 		end,
 		valid = function()
@@ -161,7 +167,7 @@ type Actor = {
 	id: string,
 	model: Model,
 	update: (number) -> (),
-	render: () -> (),
+	render: (number) -> (),
 	valid: () -> boolean,
 	fire: () -> (),
 	dispose: () -> (),
@@ -213,9 +219,9 @@ run.PreAnimation:Connect(function(dt)
 		end
 	end
 end)
-run.PreRender:Connect(function()
+run.PreRender:Connect(function(dt)
 	for _, actor in active do
-		actor.render()
+		actor.render(dt)
 	end
 end)
 function ThirdPerson.fire(userId: number, id: string): Model?
