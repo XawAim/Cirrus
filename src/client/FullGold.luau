@@ -43,11 +43,14 @@ return function(model: Model, folder: Instance?)
 	end
 	for part, label in parts do
 		local original = part:FindFirstChildWhichIsA("SurfaceAppearance")
-		if original then
-			original:Destroy()
-		end
 		if complete then
+			if original then
+				original:Destroy()
+			end
 			templates[label]:Clone().Parent = part
+		elseif original then
+			-- В Studio сохраняем заводские карты цвета и рельефа до загрузки FullGold.
+			original.Color = Color3.fromRGB(255, 194, 80)
 		else
 			part.Material = Enum.Material.Metal
 			part.Color = Color3.fromRGB(218, 171, 74)
