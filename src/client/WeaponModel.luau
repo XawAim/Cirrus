@@ -37,7 +37,7 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 	end
 	local model = template:Clone()
 	if id == "M4A1" and cfg.Camo == "FullGold" then
-		applyGold(model, storage:FindFirstChild("M4A1FullGold"))
+		applyGold(model, storage:WaitForChild("M4A1FullGold", 5))
 	end
 	model.Name = id .. "_Viewmodel"
 	local scale = cfg.Length / model:GetExtentsSize().X

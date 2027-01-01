@@ -24,14 +24,8 @@ return function(model: Model, folder: Instance?)
 		end
 		parts[part] = label
 		local surface = folder and folder:FindFirstChild(label)
-		if
-			surface
-			and surface:IsA("SurfaceAppearance")
-			and surface.ColorMap ~= ""
-			and surface.NormalMap ~= ""
-			and surface.MetalnessMap ~= ""
-			and surface.RoughnessMap ~= ""
-		then
+		-- Карты проверяем при сборке. Клиенту доступны готовые шаблоны.
+		if surface and surface:IsA("SurfaceAppearance") then
 			templates[label] = surface
 		else
 			complete = false

@@ -34,6 +34,9 @@
       }
     },
     "ReplicatedStorage": {
+      "M4A1FullGold": {
+        "$path": "assets/M4A1FullGold.model.json"
+      },
       "Shared": {
         "$path": "src/shared"
       }

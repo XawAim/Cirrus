@@ -1,0 +1,85 @@
+{
+  "ClassName": "Folder",
+  "Children": [
+    {
+      "Name": "Stock",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://82891397719849",
+        "MetalnessMap": "rbxassetid://93779999966749",
+        "NormalMap": "rbxassetid://126948498971048",
+        "RoughnessMap": "rbxassetid://93051711326889"
+      }
+    },
+    {
+      "Name": "Port",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://116433030571098",
+        "MetalnessMap": "rbxassetid://111899805964593",
+        "NormalMap": "rbxassetid://119567233264608",
+        "RoughnessMap": "rbxassetid://105004407213814"
+      }
+    },
+    {
+      "Name": "Receiver",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://133096396521417",
+        "MetalnessMap": "rbxassetid://122969170160942",
+        "NormalMap": "rbxassetid://78063759694152",
+        "RoughnessMap": "rbxassetid://133913130056213"
+      }
+    },
+    {
+      "Name": "Rail",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://101271756825513",
+        "MetalnessMap": "rbxassetid://115388751472756",
+        "NormalMap": "rbxassetid://87562970891801",
+        "RoughnessMap": "rbxassetid://131012528544912"
+      }
+    },
+    {
+      "Name": "Window",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://125838629104441",
+        "MetalnessMap": "rbxassetid://117089318361977",
+        "NormalMap": "rbxassetid://76355728527976",
+        "RoughnessMap": "rbxassetid://126129709570581"
+      }
+    },
+    {
+      "Name": "Magazine",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://97602028347038",
+        "MetalnessMap": "rbxassetid://133654707155591",
+        "NormalMap": "rbxassetid://120995081676246",
+        "RoughnessMap": "rbxassetid://80014547383260"
+      }
+    },
+    {
+      "Name": "Handguard",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://76708583374358",
+        "MetalnessMap": "rbxassetid://74058193748366",
+        "NormalMap": "rbxassetid://118176207331139",
+        "RoughnessMap": "rbxassetid://125367948688793"
+      }
+    },
+    {
+      "Name": "Sights",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://101928646302408",
+        "MetalnessMap": "rbxassetid://132093879428342",
+        "NormalMap": "rbxassetid://103517131383928",
+        "RoughnessMap": "rbxassetid://79306213838570"
+      }
+    }
+  ]
+}
