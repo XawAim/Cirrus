@@ -56,6 +56,12 @@ return freeze({
 		freeze({ FromMeters = 30, Damage = 35 }),
 		freeze({ FromMeters = 50, Damage = 28 }),
 	}),
-	Ballistics = freeze({ InstantMeters = 15, SpeedMetersPerSecond = 365, MaxMeters = 250 }),
+	Ballistics = freeze({
+		InstantMeters = 15,
+		SpeedMetersPerSecond = 365,
+		MaxMeters = 250,
+		DropStartMeters = 15,
+		Gravity = 9.81,
+	}),
 	TracerEvery = 2,
 })

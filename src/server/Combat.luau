@@ -6,6 +6,20 @@ local shared = game:GetService("ReplicatedStorage").Shared
 local cfg = require(shared.Config.Combat)
 local loadout = require(shared.Weapons.Loadout)
 local damage = require(shared.Weapons.Damage)
+local trajectory = require(shared.Weapons.Trajectory)
+type Weapon = typeof(loadout[1])
+type Shot = {
+	player: Player,
+	root: BasePart,
+	weapon: Weapon,
+	origin: Vector3,
+	direction: Vector3,
+	params: RaycastParams,
+	age: number,
+	meters: number,
+	position: Vector3,
+}
+local active: { Shot } = {}
 local Combat = {}
 local pending: { { player: Player, origin: Vector3, endpoint: Vector3, hit: boolean } } = {}
 
@@ -31,9 +45,10 @@ local function tickHealth(target: Instance, dt: number, dummy: boolean)
 	end
 end
 
-local function apply(root: BasePart, target: Instance, zone: string, meters: number, dummy: boolean)
+local function apply(shot: Shot, target: Instance, zone: string, meters: number, dummy: boolean)
+	local root = shot.root
 	local hp = target:GetAttribute("Health") or cfg.MaxHealth
-	local amount = damage.calculate(loadout[root:GetAttribute("WeaponSlot") or 1], zone, meters)
+	local amount = damage.calculate(shot.weapon, zone, meters)
 	if hp <= 0 or amount == 0 then
 		return
 	end
@@ -41,11 +56,57 @@ local function apply(root: BasePart, target: Instance, zone: string, meters: num
 	target:SetAttribute("Health", remaining)
 	target:SetAttribute("AfterHit", remaining)
 	target:SetAttribute("SinceDamage", 0)
+	if not root.Parent or root.Parent ~= shot.player.Character then
+		return
+	end
 	root:SetAttribute("HitZone", zone)
 	root:SetAttribute("HitDamage", if dummy then amount else 0)
 	root:SetAttribute("HitHp", if dummy then math.ceil(remaining) else -1)
 	root:SetAttribute("HitKill", remaining == 0)
 	root:SetAttribute("HitCount", (root:GetAttribute("HitCount") or 0) + 1)
+end
+
+local function impact(shot: Shot, hit: RaycastResult, meters: number)
+	local model = hit.Instance.Parent
+	if not model or not model:IsA("Model") then
+		return
+	end
+	local zone = damage.zone(hit.Instance.Name)
+	if run:IsStudio() and model:GetAttribute("RangeTarget") then
+		apply(shot, model, zone, meters, true)
+	elseif players:GetPlayerFromCharacter(model) and not model:FindFirstChildOfClass("ForceField") then
+		local victim = model:FindFirstChild("HumanoidRootPart")
+		local h = model:FindFirstChildOfClass("Humanoid")
+		if victim and victim:IsA("BasePart") and h and h.Health > 0 then
+			apply(shot, victim, zone, meters, false)
+		end
+	end
+end
+
+local function advance(shot: Shot, dt: number): boolean
+	shot.age += dt
+	local profile = shot.weapon.Ballistics
+	local meters = trajectory.distance(profile, shot.age)
+	local endpoint = shot.origin
+		+ (shot.direction * meters - Vector3.yAxis * trajectory.drop(profile, meters)) / cfg.MetersPerStud
+	local segment = endpoint - shot.position
+	local hit = workspace:Raycast(shot.position, segment, shot.params)
+	if hit then
+		impact(shot, hit, shot.meters + (meters - shot.meters) * hit.Distance / segment.Magnitude)
+	elseif meters < profile.MaxMeters then
+		shot.position = endpoint
+		shot.meters = meters
+		return true
+	end
+	if run:IsStudio() then
+		table.insert(pending, {
+			player = shot.player,
+			origin = shot.origin,
+			endpoint = if hit then hit.Position else endpoint,
+			hit = hit ~= nil,
+		})
+	end
+	return false
 end
 
 function Combat.shoot(player: Player, character: Model, root: BasePart)
@@ -79,33 +140,19 @@ function Combat.shoot(player: Player, character: Model, root: BasePart)
 	if workspace:Raycast(root.Position, offset, params) then
 		return
 	end
-	local ray = direction * (rifle.Ballistics.MaxMeters / cfg.MetersPerStud)
-	local hit = workspace:Raycast(view.Position, ray, params)
-	if run:IsStudio() then
-		table.insert(pending, {
-			player = player,
-			origin = view.Position,
-			endpoint = if hit then hit.Position else view.Position + ray,
-			hit = hit ~= nil,
-		})
-	end
-	if not hit then
-		return
-	end
-	local model = hit.Instance.Parent
-	if not model or not model:IsA("Model") then
-		return
-	end
-	local zone = damage.zone(hit.Instance.Name)
-	local meters = hit.Distance * cfg.MetersPerStud
-	if run:IsStudio() and model:GetAttribute("RangeTarget") then
-		apply(root, model, zone, meters, true)
-	elseif players:GetPlayerFromCharacter(model) and not model:FindFirstChildOfClass("ForceField") then
-		local victim = model:FindFirstChild("HumanoidRootPart")
-		local h = model:FindFirstChildOfClass("Humanoid")
-		if victim and victim:IsA("BasePart") and h and h.Health > 0 then
-			apply(root, victim, zone, meters, false)
-		end
+	local shot: Shot = {
+		player = player,
+		root = root,
+		weapon = rifle,
+		origin = view.Position,
+		direction = direction,
+		params = params,
+		age = 0,
+		meters = 0,
+		position = view.Position,
+	}
+	if advance(shot, 0) then
+		table.insert(active, shot)
 	end
 end
 
@@ -136,6 +183,12 @@ function Combat.start()
 		end)
 	end
 	run:BindToSimulation(function(dt)
+		for i = #active, 1, -1 do
+			if not advance(active[i], dt) then
+				active[i] = active[#active]
+				table.remove(active)
+			end
+		end
 		for _, target in targets do
 			tickHealth(target, dt, true)
 		end
