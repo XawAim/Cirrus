@@ -100,6 +100,7 @@ for i = 1, 6 do
 	rows[i] = ui.slider(panel, i, write)
 end
 local function updatePreview()
+	settings.reloadPreview = ""
 	settings.preview = if not settings.open
 			or page == "Controls"
 			or page == "Stats"
@@ -146,6 +147,16 @@ for i, name in { "Controls", "Stats", "General", "Grip", "Hip", "Crouch", "ADS",
 		end
 		page = name
 		updatePreview()
+	end)
+end
+for index, title in { "Перезарядка", "Пустой маг." } do
+	ui.button(menu, "ReloadPreview" .. index, title, 10, 412 + (index - 1) * 37, 115, function()
+		exportPanel.Visible = false
+		page = "Hip"
+		preview = true
+		updatePreview()
+		settings.reloadStart = os.clock()
+		settings.reloadPreview = if index == 1 then "Reload" else "Empty"
 	end)
 end
 local resetCamera = ui.button(

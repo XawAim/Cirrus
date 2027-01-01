@@ -6,6 +6,8 @@ local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local shared = storage:WaitForChild("Shared")
 local loadout = require(shared.Weapons.Loadout)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
+local ViewReload = require(script.Parent:WaitForChild("ViewReload"))
+local reloads: { [number]: typeof(ViewReload.new(Instance.new("Model"), false)) } = {}
 local effects = require(script.Parent:WaitForChild("WeaponEffects"))
 local audio = require(script.Parent:WaitForChild("ShotAudio"))
 local configs = { require(shared.Config.TestWeapon), require(shared.Config.M19View) }
@@ -15,6 +17,7 @@ for i, config in configs do
 		local rig = WeaponModel.create(loadout[i].Id, config, settings.profiles[i].values.ViewScale)
 		if rig then
 			rig.resize(settings.profiles[i].values.ViewScale, settings.grips(i))
+			reloads[i] = ViewReload.new(rig.model, i == 2)
 			views[i] = rig
 		end
 	end)
@@ -68,6 +71,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local values = settings.profiles[slot].values
 	if slot ~= active then
 		if views[active] then
+			reloads[active].reset()
 			views[active].model.Parent = nil
 		end
 		active = slot
@@ -75,6 +79,9 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	if not c or not camera or not h or h.Health <= 0 or not rig then
 		if rig then
+			if rig.model.Parent then
+				reloads[slot].reset()
+			end
 			rig.model.Parent = nil
 		end
 		arms.Parent = nil
@@ -135,8 +142,25 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		local t = draw * draw * (3 - 2 * draw)
 		offset = CFrame.new(0, -1.4 * t, 0) * offset * CFrame.Angles(-0.6 * t, 0, 0.28 * t)
 	end
+	local stage, remaining, empty = "Ready", 0, false
+	if settings.open then
+		if settings.reloadPreview ~= "" then
+			empty = settings.reloadPreview == "Empty"
+			stage, remaining = ViewReload.preview(rifle.ReloadMs, os.clock() - settings.reloadStart, empty)
+			if remaining <= 0 then
+				settings.reloadPreview = ""
+			end
+		end
+	elseif root then
+		stage = root:GetAttribute("ReloadStage") or "Ready"
+		remaining = root:GetAttribute("ReloadLeft") or 0
+		empty = root:GetAttribute("NeedsBolt") == true
+	end
+	local reload = reloads[slot]
+	local motion = reload.update(dt, rifle.ReloadMs, stage, remaining, empty)
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
+		* motion
 		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * rifle.Accuracy.VisualBack)
 		* CFrame.Angles(math.rad(rifle.Accuracy.VisualKick) * kick * weight, 0, 0)
 		* rig.align
@@ -154,5 +178,6 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		local rest = cfg.TacLeftRest + cfg.TacLeftSwing * (math.sin(phase) * speed / 2)
 		left = left:Lerp(rest, release) - Vector3.yAxis * (4 * release * (1 - release) * cfg.TacLeftDrop)
 	end
+	left = reload.hand(camera.CFrame, weapon, rig.right, left, stage == "MagOut" and remaining <= 0)
 	poseArms(camera.CFrame, left, weapon * rig.right)
 end)
