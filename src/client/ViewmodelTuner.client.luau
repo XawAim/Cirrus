@@ -127,13 +127,14 @@ local toggle = ui.button(panel, "Preview", "", 16, 96, 332, function()
 	end
 	updatePreview()
 end)
-for i, name in { "Controls", "Stats", "General", "Grip", "Hip", "ADS", "Sprint", "TacSprint" } do
+for i, name in { "Controls", "Stats", "General", "Grip", "Hip", "Crouch", "ADS", "Sprint", "TacSprint" } do
 	local titles = {
 		"Управление",
 		"Характеристики",
 		"Камера и ствол",
 		"Хват",
 		"От бедра",
+		"Присед",
 		"Прицел",
 		"Спринт",
 		"Так. спринт",

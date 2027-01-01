@@ -27,6 +27,7 @@ return table.freeze({
 	LeftGrip = Vector3.new(-0.176, 0.044, 0.026),
 	RightGrip = Vector3.new(0.114, -0.008, -0.018),
 	Hip = CFrame.new(0.681, -0.166, -0.594) * CFrame.Angles(0.065276, -0.039095, 0.211185),
+	Crouch = CFrame.new(0.61, -0.19, -0.57) * CFrame.Angles(0.055, -0.035, 0.16),
 	Sprint = CFrame.new(0.529, -0.229, -0.745) * CFrame.Angles(-0.417657, 0.365472, 0.127919),
 	TacSprint = CFrame.new(1.071, -0.187, -0.56) * CFrame.Angles(math.rad(59), math.rad(-12), math.rad(14)),
 	-- Свободное предплечье в координатах камеры, независимо от масштаба M4A1.

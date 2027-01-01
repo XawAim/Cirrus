@@ -109,7 +109,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	phase += dt * (2 + speed * 6) * values.SwaySpeed
 	local sway = values.Sway * (0.16 + speed) * (1 - ads * 0.93)
-	local hip = poses.Hip
+	local hip = if state == "Crouch" then poses.Crouch else poses.Hip
 	if state == "TacSprint" or state == "Sprint" then
 		hip = if state == "Sprint" then poses.Sprint else poses.TacSprint
 	elseif state == "Dive" then

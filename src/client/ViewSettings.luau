@@ -6,8 +6,13 @@ local movement = require(configs:WaitForChild("MovementConfig"))
 local loadout = require(configs.Parent:WaitForChild("Weapons"):WaitForChild("Loadout"))
 local function profile(slot: number)
 	local weapon = weapons[slot]
-	local poses: { [string]: CFrame } =
-		{ Hip = weapon.Hip, ADS = weapon.ADS, Sprint = weapon.Sprint, TacSprint = weapon.TacSprint }
+	local poses: { [string]: CFrame } = {
+		Hip = weapon.Hip,
+		Crouch = weapon.Crouch,
+		ADS = weapon.ADS,
+		Sprint = weapon.Sprint,
+		TacSprint = weapon.TacSprint,
+	}
 	local values: { [string]: number } = {
 		ViewScale = weapon.ViewScale,
 		Sway = weapon.Sway,
@@ -69,7 +74,7 @@ end
 function settings.export(): string
 	local p = settings.profiles[settings.slot]
 	local lines = { if settings.slot == 2 then "-- M19View.luau" else "-- TestWeapon.luau" }
-	for _, name in { "Hip", "ADS", "Sprint", "TacSprint" } do
+	for _, name in { "Hip", "Crouch", "ADS", "Sprint", "TacSprint" } do
 		local cf = p.poses[name]
 		local x, y, z = cf:ToEulerAnglesXYZ()
 		table.insert(

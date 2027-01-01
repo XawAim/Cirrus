@@ -11,6 +11,7 @@ return table.freeze({
 	RightGrip = Vector3.new(0.1919, -0.0052, -0.0127),
 	LeftGrip = Vector3.new(0.1958, -0.2202, 0.008),
 	Hip = CFrame.new(0.126, -0.285, -0.574) * CFrame.Angles(0.078365, 0.065275, 0.580845),
+	Crouch = CFrame.new(0.11, -0.31, -0.55) * CFrame.Angles(0.07, 0.05, 0.48),
 	ADS = CFrame.new(0, 0, -0.544),
 	Sprint = CFrame.new(0.933, -0.38, -0.91) * CFrame.Angles(0.770214, 0.27, 0.18),
 	TacSprint = CFrame.new(1.374, -0.134, -0.584) * CFrame.Angles(1.05732, 0.052185, 0.343132),
