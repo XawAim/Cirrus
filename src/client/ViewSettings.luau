@@ -31,6 +31,7 @@ local settings = {
 	values = { SlideEyes = movement.SlideEyes, DefaultFov = movement.DefaultFov } :: { [string]: number },
 	profiles = { profile(1), profile(2) },
 	slot = 1,
+	gold = weapons[1].Camo == "FullGold",
 	open = false,
 	independent = false,
 	controls = { RunMode = 0, HoldCrouch = 0, LowExit = 0, ToggleAim = 0, ManualReloadOnly = 0 } :: { [string]: number },
@@ -81,6 +82,9 @@ end
 function settings.export(): string
 	local p = settings.profiles[settings.slot]
 	local lines = { if settings.slot == 2 then "-- M19View.luau" else "-- TestWeapon.luau" }
+	if settings.slot == 1 then
+		table.insert(lines, if settings.gold then 'Camo = "FullGold",' else 'Camo = "Standard",')
+	end
 	for _, name in { "Hip", "Crouch", "ADS", "Sprint", "TacSprint" } do
 		local cf = p.poses[name]
 		local x, y, z = cf:ToEulerAnglesXYZ()

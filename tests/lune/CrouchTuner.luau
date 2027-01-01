@@ -35,6 +35,11 @@ end
 data.TestWeapon = load("shared/Config/TestWeapon")
 data.M19View = load("shared/Config/M19View")
 local settings = load("client/ViewSettings")
+assert(settings.gold and settings.export():find('Camo = "FullGold"', 1, true), "default gold")
+settings.gold = false
+assert(settings.export():find('Camo = "Standard"', 1, true), "export factory finish")
+settings.slot = 2
+assert(not settings.export():find("Camo", 1, true), "M19 has no gold")
 for i = 1, 2 do
 	settings.slot = i
 	local other = settings.profiles[3 - i].poses

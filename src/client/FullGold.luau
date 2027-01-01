@@ -1,5 +1,5 @@
 --!strict
--- Применяем только к копии, которую WeaponModel ещё не показал игроку.
+-- Храним исходные материалы на клиентской копии до следующего переключения.
 local materials: { [string]: string } = {
 	M4A1_Mike4_Frame_Mesh = "Receiver",
 	M4A1_Mike4_Frame_Mesh2 = "Handguard",
@@ -13,14 +13,14 @@ local materials: { [string]: string } = {
 	M4A1_Mike4_Stock_Mesh = "Stock",
 }
 
-return function(model: Model, folder: Instance?)
+return function(model: Model, folder: Instance?): (boolean) -> ()
 	local parts: { [MeshPart]: string } = {}
 	local templates: { [string]: SurfaceAppearance } = {}
 	local complete = true
 	for name, label in materials do
 		local part = model:FindFirstChild(name, true)
 		if not part or not part:IsA("MeshPart") then
-			return
+			return function() end
 		end
 		parts[part] = label
 		local surface = folder and folder:FindFirstChild(label)
@@ -38,22 +38,39 @@ return function(model: Model, folder: Instance?)
 	end
 	local preview = not complete and game:GetService("RunService"):IsStudio()
 	if not complete and not preview then
-		return
+		return function() end
 	end
+	local swaps: { (boolean) -> () } = {}
 	for part, label in parts do
 		local original = part:FindFirstChildWhichIsA("SurfaceAppearance")
-		if complete then
-			if original then
-				original:Destroy()
-			end
-			templates[label]:Clone().Parent = part
-		elseif original then
-			-- В Studio сохраняем заводские карты цвета и рельефа до загрузки FullGold.
-			original.Color = Color3.fromRGB(255, 194, 80)
-		else
-			part.Material = Enum.Material.Metal
-			part.Color = Color3.fromRGB(218, 171, 74)
+		local gold = if complete then templates[label]:Clone() elseif original then original:Clone() else nil
+		local color, material = part.Color, part.Material
+		if gold and preview then
+			gold.Color = Color3.fromRGB(255, 194, 80)
 		end
+		table.insert(swaps, function(enabled: boolean)
+			if gold then
+				if original then
+					original.Parent = nil
+				end
+				gold.Parent = if enabled then part else nil
+				if original and not enabled then
+					original.Parent = part
+				end
+			else
+				part.Material = if enabled then Enum.Material.Metal else material
+				part.Color = if enabled then Color3.fromRGB(218, 171, 74) else color
+			end
+		end)
 	end
-	model:SetAttribute("Camo", if complete then "FullGold" else "GoldPreview")
+	local active = false
+	return function(enabled: boolean)
+		if active ~= enabled then
+			for _, swap in swaps do
+				swap(enabled)
+			end
+			active = enabled
+		end
+		model:SetAttribute("Camo", if not enabled then "Standard" elseif complete then "FullGold" else "GoldPreview")
+	end
 end

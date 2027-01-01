@@ -10,6 +10,7 @@ export type Rig = {
 	right: Vector3,
 	scale: number,
 	resize: (number, Vector3, Vector3) -> (),
+	setGold: (boolean) -> (),
 }
 type View = {
 	read Camo: string?,
@@ -47,8 +48,10 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		return nil
 	end
 	local model = template:Clone()
-	if id == "M4A1" and cfg.Camo == "FullGold" then
-		applyGold(model, storage:WaitForChild("M4A1FullGold", 5))
+	local setGold: (boolean) -> () = function(_enabled: boolean) end
+	if id == "M4A1" then
+		setGold = applyGold(model, storage:WaitForChild("M4A1FullGold", 5))
+		setGold(cfg.Camo == "FullGold")
 	end
 	model.Name = id .. "_Viewmodel"
 	local scale = cfg.Length / model:GetExtentsSize().X
@@ -70,7 +73,14 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		end
 	end
 	local baseScale = model:GetScale() * scale
-	local view = { model = model, align = CFrame.identity, left = Vector3.zero, right = Vector3.zero, scale = 0 }
+	local view = {
+		model = model,
+		align = CFrame.identity,
+		left = Vector3.zero,
+		right = Vector3.zero,
+		scale = 0,
+		setGold = setGold,
+	}
 	function view.resize(value: number, left: Vector3, right: Vector3)
 		view.left = left * scale * value
 		view.right = right * scale * value

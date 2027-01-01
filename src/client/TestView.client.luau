@@ -18,6 +18,9 @@ for i, config in configs do
 	task.spawn(function()
 		local rig = WeaponModel.create(loadout[i].Id, config, settings.profiles[i].values.ViewScale)
 		if rig then
+			if i == 1 then
+				rig.setGold(settings.gold)
+			end
 			rig.resize(settings.profiles[i].values.ViewScale, settings.grips(i))
 			actions[i] = WeaponAction.new(rig.model, loadout[i].Id)
 			reloads[i] = ViewReload.new(rig.model, i == 2)
@@ -28,6 +31,9 @@ end
 local arms, poseArms = require(script.Parent:WaitForChild("ViewArms")).new()
 settings.changed.Event:Connect(function()
 	local slot = settings.slot
+	if slot == 1 and views[1] then
+		views[1].setGold(settings.gold)
+	end
 	if views[slot] then
 		views[slot].resize(settings.profiles[slot].values.ViewScale, settings.grips(slot))
 	end

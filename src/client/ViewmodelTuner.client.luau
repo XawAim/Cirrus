@@ -159,6 +159,10 @@ for index, title in { "Перезарядка", "Пустой маг." } do
 		settings.reloadPreview = if index == 1 then "Reload" else "Empty"
 	end)
 end
+local camo = ui.button(panel, "Camo", "", 216, 96, 132, function()
+	settings.gold = not settings.gold
+	settings.changed:Fire()
+end)
 local resetCamera = ui.button(
 	panel,
 	"ResetCamera",
@@ -197,6 +201,9 @@ local function refresh()
 	reset.Visible = not stats
 	exportButton.Visible = not stats
 	resetCamera.Visible = isGeneral
+	camo.Visible = page == "Hip" and settings.slot == 1
+	toggle.Size = UDim2.fromOffset(if camo.Visible then 194 else 332, toggle.Size.Y.Offset)
+	camo.Text = if settings.gold then "Снять FullGold" else "Надеть FullGold"
 	if stats then
 		for _, show in rows do
 			show(nil, 0)
@@ -211,6 +218,9 @@ local function refresh()
 	toggle.Text = (if isGeneral then "Камера слайда" else "Предпросмотр позы")
 		.. (if active then "   •   ВКЛ" else "   •   ВЫКЛ")
 	toggle.TextColor3 = if active then ui.accent else ui.muted
+	if camo.Visible then
+		toggle.Text = if active then "Предпросмотр • ВКЛ" else "Предпросмотр • ВЫКЛ"
+	end
 	if page == "Grip" then
 		toggle.Text = if gripPose == "ADS"
 			then "Хват в ADS   →   от бедра"
