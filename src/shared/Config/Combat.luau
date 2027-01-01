@@ -1,6 +1,8 @@
 --!strict
 return table.freeze({
 	MaxHealth = 200,
+	MaxRewindSeconds = 0.2,
+	TeleportStuds = 8,
 	RegenDelay = 5,
 	RegenDuration = 4,
 	TargetReset = 2,

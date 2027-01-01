@@ -8,6 +8,11 @@ local loadout = require(shared.Weapons.Loadout)
 local damage = require(shared.Weapons.Damage)
 local trajectory = require(shared.Weapons.Trajectory)
 local penetration = require(shared.Weapons.Penetration)
+local history = require(script.Parent.HitHistory)
+local tracks: history.Tracks = {}
+local clock = 0
+local stepSeconds = 0
+local ping: { [Player]: number } = {}
 local resistance: { [string]: number } = cfg.Resistance
 type Weapon = typeof(loadout[1])
 type Shot = {
@@ -18,6 +23,8 @@ type Shot = {
 	direction: Vector3,
 	params: RaycastParams,
 	filter: { Instance },
+	rewindAt: number?,
+	ignored: { [Model]: boolean },
 	power: number,
 	passed: number,
 	age: number,
@@ -72,12 +79,12 @@ local function apply(shot: Shot, target: Instance, zone: string, meters: number,
 	root:SetAttribute("HitCount", (root:GetAttribute("HitCount") or 0) + 1)
 end
 
-local function impact(shot: Shot, hit: RaycastResult, meters: number): Model?
-	local model = hit.Instance.Parent
+local function impact(shot: Shot, part: BasePart, meters: number): Model?
+	local model = part.Parent
 	if not model or not model:IsA("Model") then
 		return nil
 	end
-	local zone = damage.zone(hit.Instance.Name)
+	local zone = damage.zone(part.Name)
 	if run:IsStudio() and model:GetAttribute("RangeTarget") then
 		apply(shot, model, zone, meters, true)
 		return model
@@ -123,23 +130,31 @@ local function throughWall(shot: Shot, hit: RaycastResult, direction: Vector3): 
 	return shot.power > 0
 end
 
-local function trace(shot: Shot, segment: Vector3, meters: number): RaycastResult?
+local function trace(shot: Shot, segment: Vector3, meters: number): Vector3?
 	while true do
 		local hit = workspace:Raycast(shot.position, segment, shot.params)
-		if not hit then
+		local distance = if hit then hit.Distance else segment.Magnitude
+		local past: BasePart? = nil
+		if shot.rewindAt then
+			past, distance =
+				history.closest(tracks, shot.ignored, shot.rewindAt + shot.age, shot.position, segment.Unit, distance)
+		end
+		local part = past or (hit and hit.Instance)
+		if not part then
 			return nil
 		end
-		local body = impact(shot, hit, shot.meters + (meters - shot.meters) * hit.Distance / segment.Magnitude)
+		local body = impact(shot, part, shot.meters + (meters - shot.meters) * distance / segment.Magnitude)
 		if shot.passed >= cfg.MaxPenetrations then
-			return hit
+			return shot.position + segment.Unit * distance
 		end
 		if body then
+			shot.ignored[body] = true
 			shot.power *= shot.weapon.Ballistics.BodyRetention
-		elseif not throughWall(shot, hit, segment.Unit) then
-			return hit
+		elseif past or not hit or not throughWall(shot, hit, segment.Unit) then
+			return shot.position + segment.Unit * distance
 		end
 		shot.passed += 1
-		table.insert(shot.filter, body or hit.Instance)
+		table.insert(shot.filter, body or part)
 		shot.params.FilterDescendantsInstances = shot.filter
 	end
 end
@@ -161,7 +176,7 @@ local function advance(shot: Shot, dt: number): boolean
 		table.insert(pending, {
 			player = shot.player,
 			origin = shot.origin,
-			endpoint = if hit then hit.Position else endpoint,
+			endpoint = hit or endpoint,
 			hit = hit ~= nil,
 		})
 	end
@@ -193,7 +208,18 @@ local function launch(
 	if offset and workspace:Raycast(root.Position, offset, params) then
 		return
 	end
+	local delay = if offset and stepSeconds > 0 then history.delay(ping[player] or 0, cfg.MaxRewindSeconds) else 0
+	local liveFilter = filter
+	if delay > 0 then
+		filter = table.clone(liveFilter)
+		for model in tracks do
+			table.insert(filter, model)
+		end
+		params.FilterDescendantsInstances = filter
+	end
 	local shot: Shot = {
+		rewindAt = if delay > 0 then clock - delay else nil,
+		ignored = { [character] = true },
 		player = player,
 		root = root,
 		weapon = rifle,
@@ -207,9 +233,25 @@ local function launch(
 		meters = 0,
 		position = origin,
 	}
-	if advance(shot, 0) then
-		table.insert(active, shot)
+	local firstExtra = #filter + 1
+	if not advance(shot, 0) then
+		return
 	end
+	-- Догоняем серверное время, затем продолжаем обычную симуляцию.
+	if delay > 0 then
+		while delay - shot.age > 1e-7 do
+			if not advance(shot, math.min(stepSeconds, delay - shot.age)) then
+				return
+			end
+		end
+		for i = firstExtra, #filter do
+			table.insert(liveFilter, filter[i])
+		end
+		shot.filter = liveFilter
+		params.FilterDescendantsInstances = liveFilter
+		shot.rewindAt = nil
+	end
+	table.insert(active, shot)
 end
 
 if run:IsStudio() and game:GetService("StudioTestService"):GetTestArgs() == "CirrusBallistics" then
@@ -261,6 +303,31 @@ function Combat.start()
 		end)
 	end
 	run:BindToSimulation(function(dt)
+		clock += dt
+		stepSeconds = dt
+		for model in tracks do
+			if not players:GetPlayerFromCharacter(model) then
+				tracks[model] = nil
+			end
+		end
+		for _, p in players:GetPlayers() do
+			local model = p.Character
+			local root = model and model:FindFirstChild("HumanoidRootPart")
+			if model and root and root:IsA("BasePart") and (root:GetAttribute("Health") or cfg.MaxHealth) > 0 then
+				history.capture(
+					tracks,
+					model,
+					root.Position,
+					clock,
+					cfg.MaxRewindSeconds,
+					cfg.TeleportStuds,
+					damage.zone,
+					loadout[1].Damage
+				)
+			elseif model then
+				tracks[model] = nil
+			end
+		end
 		for i = #active, 1, -1 do
 			if not advance(active[i], dt) then
 				active[i] = active[#active]
@@ -278,8 +345,12 @@ function Combat.start()
 		end
 	end)
 	-- Humanoid принимает итоговое здоровье вне предсказываемого шага.
+	players.PlayerRemoving:Connect(function(p)
+		ping[p] = nil
+	end)
 	run.PostSimulation:Connect(function()
 		for _, p in players:GetPlayers() do
+			ping[p] = p:GetNetworkPing()
 			local model = p.Character
 			local root = model and model:FindFirstChild("HumanoidRootPart")
 			local h = model and model:FindFirstChildOfClass("Humanoid")
