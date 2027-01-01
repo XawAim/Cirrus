@@ -17,7 +17,11 @@ return function(model: Model, folder: Instance?): (boolean) -> ()
 	local parts: { [MeshPart]: string } = {}
 	local templates: { [string]: SurfaceAppearance } = {}
 	local complete = true
+	local merged = model:GetAttribute("MergedReceiver") == true
 	for name, label in materials do
+		if merged and name:match("_Frame_Mesh[234]$") then
+			continue
+		end
 		local part = model:FindFirstChild(name, true)
 		if not part or not part:IsA("MeshPart") then
 			return function() end
