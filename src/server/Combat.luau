@@ -9,6 +9,7 @@ local damage = require(shared.Weapons.Damage)
 local trajectory = require(shared.Weapons.Trajectory)
 local penetration = require(shared.Weapons.Penetration)
 local history = require(script.Parent.HitHistory)
+local events = require(script.Parent.ShotEvents)
 local tracks: history.Tracks = {}
 local clock = 0
 local stepSeconds = 0
@@ -69,6 +70,7 @@ local function apply(shot: Shot, target: Instance, zone: string, meters: number,
 	target:SetAttribute("Health", remaining)
 	target:SetAttribute("AfterHit", remaining)
 	target:SetAttribute("SinceDamage", 0)
+	events.damage(shot.player, root, target, dummy, zone, remaining == 0, shot.origin)
 	if not root.Parent or root.Parent ~= shot.player.Character then
 		return
 	end

@@ -1,0 +1,8 @@
+--!strict
+local colors: { [string]: Color3 } = {
+	Body = Color3.fromRGB(246, 248, 255),
+	Head = Color3.fromRGB(255, 201, 80),
+	Kill = Color3.fromRGB(255, 77, 68),
+	HeadKill = Color3.fromRGB(255, 130, 36),
+}
+return table.freeze({ Colors = table.freeze(colors), HitSeconds = 0.17, KillSeconds = 0.32, DirectionSeconds = 0.85 })
