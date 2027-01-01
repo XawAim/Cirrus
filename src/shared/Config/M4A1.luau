@@ -69,7 +69,8 @@ return freeze({
 		DropStartMeters = 25,
 		Gravity = 9.81,
 		Penetration = 1,
-		Brick = true,
+		BodyRetention = 0.6,
+		BrickEfficiency = 1,
 	}),
 	TracerEvery = 3,
 })

@@ -72,21 +72,24 @@ local function apply(shot: Shot, target: Instance, zone: string, meters: number,
 	root:SetAttribute("HitCount", (root:GetAttribute("HitCount") or 0) + 1)
 end
 
-local function impact(shot: Shot, hit: RaycastResult, meters: number)
+local function impact(shot: Shot, hit: RaycastResult, meters: number): Model?
 	local model = hit.Instance.Parent
 	if not model or not model:IsA("Model") then
-		return
+		return nil
 	end
 	local zone = damage.zone(hit.Instance.Name)
 	if run:IsStudio() and model:GetAttribute("RangeTarget") then
 		apply(shot, model, zone, meters, true)
+		return model
 	elseif players:GetPlayerFromCharacter(model) and not model:FindFirstChildOfClass("ForceField") then
 		local victim = model:FindFirstChild("HumanoidRootPart")
 		local h = model:FindFirstChildOfClass("Humanoid")
 		if victim and victim:IsA("BasePart") and h and h.Health > 0 then
 			apply(shot, victim, zone, meters, false)
+			return model
 		end
 	end
+	return nil
 end
 
 local function throughWall(shot: Shot, hit: RaycastResult, direction: Vector3): boolean
@@ -96,14 +99,21 @@ local function throughWall(shot: Shot, hit: RaycastResult, direction: Vector3): 
 	end
 	local material = part:GetAttribute("BallisticMaterial") or hit.Material.Name
 	local cost = resistance[material]
-	if not cost or (material == "Brick" and not shot.weapon.Ballistics.Brick) then
+	if not cost then
 		return false
+	end
+	if material == "Brick" then
+		local efficiency = shot.weapon.Ballistics.BrickEfficiency
+		if efficiency <= 0 then
+			return false
+		end
+		cost /= efficiency
 	end
 	-- Обратный луч ищет выход только на этой детали, в том числе при косом попадании.
 	local probe = RaycastParams.new()
 	probe.FilterType = Enum.RaycastFilterType.Include
 	probe.FilterDescendantsInstances = { part }
-	local depth = math.min(part.Size.Magnitude, shot.power / (cost * cfg.MetersPerStud)) + 0.01
+	local depth = part.Size.Magnitude + 0.01
 	local delta = direction * depth
 	local exit = workspace:Raycast(hit.Position + delta, -delta, probe)
 	if not exit or exit.Instance ~= part then
@@ -119,12 +129,17 @@ local function trace(shot: Shot, segment: Vector3, meters: number): RaycastResul
 		if not hit then
 			return nil
 		end
-		impact(shot, hit, shot.meters + (meters - shot.meters) * hit.Distance / segment.Magnitude)
-		if shot.passed >= cfg.MaxPenetrations or not throughWall(shot, hit, segment.Unit) then
+		local body = impact(shot, hit, shot.meters + (meters - shot.meters) * hit.Distance / segment.Magnitude)
+		if shot.passed >= cfg.MaxPenetrations then
+			return hit
+		end
+		if body then
+			shot.power *= shot.weapon.Ballistics.BodyRetention
+		elseif not throughWall(shot, hit, segment.Unit) then
 			return hit
 		end
 		shot.passed += 1
-		table.insert(shot.filter, hit.Instance)
+		table.insert(shot.filter, body or hit.Instance)
 		shot.params.FilterDescendantsInstances = shot.filter
 	end
 end
@@ -153,6 +168,54 @@ local function advance(shot: Shot, dt: number): boolean
 	return false
 end
 
+local function launch(
+	player: Player,
+	character: Model,
+	root: BasePart,
+	rifle: Weapon,
+	origin: Vector3,
+	direction: Vector3,
+	offset: Vector3?
+)
+	local filter: { Instance } = { character }
+	for _, other in players:GetPlayers() do
+		local model = other.Character
+		if model and model ~= character then
+			for _, child in model:GetChildren() do
+				if child:IsA("Accessory") or child:IsA("Tool") or child.Name == "HumanoidRootPart" then
+					table.insert(filter, child)
+				end
+			end
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = filter
+	if offset and workspace:Raycast(root.Position, offset, params) then
+		return
+	end
+	local shot: Shot = {
+		player = player,
+		root = root,
+		weapon = rifle,
+		origin = origin,
+		direction = direction,
+		params = params,
+		filter = filter,
+		power = rifle.Ballistics.Penetration,
+		passed = 0,
+		age = 0,
+		meters = 0,
+		position = origin,
+	}
+	if advance(shot, 0) then
+		table.insert(active, shot)
+	end
+end
+
+if run:IsStudio() and game:GetService("StudioTestService"):GetTestArgs() == "CirrusBallistics" then
+	Combat.testLaunch = launch
+end
+
 function Combat.shoot(player: Player, character: Model, root: BasePart)
 	local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
 	local view = player:GetCameraState().CFrame
@@ -168,39 +231,7 @@ function Combat.shoot(player: Player, character: Model, root: BasePart)
 	local angle = rng:NextNumber(0, 2 * math.pi)
 	local radius = math.tan(math.rad(root:GetAttribute("ShotSpread"))) * math.sqrt(rng:NextNumber())
 	direction = (direction + radius * (view.RightVector * math.cos(angle) + view.UpVector * math.sin(angle))).Unit
-	local filter: { Instance } = { character }
-	for _, other in players:GetPlayers() do
-		local model = other.Character
-		if model and model ~= character then
-			for _, child in model:GetChildren() do
-				if child:IsA("Accessory") or child:IsA("Tool") or child.Name == "HumanoidRootPart" then
-					table.insert(filter, child)
-				end
-			end
-		end
-	end
-	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = filter
-	if workspace:Raycast(root.Position, offset, params) then
-		return
-	end
-	local shot: Shot = {
-		player = player,
-		root = root,
-		weapon = rifle,
-		origin = view.Position,
-		direction = direction,
-		params = params,
-		filter = filter,
-		power = rifle.Ballistics.Penetration,
-		passed = 0,
-		age = 0,
-		meters = 0,
-		position = view.Position,
-	}
-	if advance(shot, 0) then
-		table.insert(active, shot)
-	end
+	launch(player, character, root, rifle, view.Position, direction, offset)
 end
 
 function Combat.start()
