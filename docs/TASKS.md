@@ -15,7 +15,7 @@
 
 ## Задачи
 
-- 2.C2 — на проверке, Siph, `feat/siph-full-gold`, `edd1fa6`. На 2027-01-01 проверены 32 карты и 10 деталей на копии в Studio с тестовыми материалами. Для реальных карт нужна папка загрузки MCP. Заявка на перенос в Cirrus Dynamics требует 2FA. Пакеты оружия принадлежат drew1lovee.
+- 2.C2 — на проверке, Siph, `feat/siph-full-gold`, `867b703`. Studio подтвердила владельца Cirrus Dynamics (516432844). В Play у 10 деталей GoldPreview сохранены NormalMap, но предварительная загрузка по ID не прошла. Пакеты принадлежат drew1lovee. MCP пока не видит папку с 32 картами. StyLua, Selene, Luau и Rojo прошли.
 
 - 2.9.9 — готово: Siph, `feat/siph-empty-reload-fire`, `1192c4e`. Fire отменяет перезарядку только до извлечения заряженного магазина; пустой магазин и незавершённый Bolt не прерываются. Проверены M4A1/M19 в CirrusReloadStages на двух клиентах с задержкой 50 мс в каждую сторону: оба прошли, пинг 102 мс, по 13 Fire и 4 выстрела, итог Ready 1/0. 10 файлов тестов Luau, StyLua, Selene и Rojo прошли. Файлы: Simulation, WeaponState, ReloadTransitions, клиентский и серверный ReloadTest, WEAPON_DESIGN.
 
