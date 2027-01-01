@@ -46,6 +46,11 @@ function settings.reset()
 	settings.changed:Fire()
 end
 
+function settings.resetCrouch()
+	settings.profiles[settings.slot].poses.Crouch = weapons[settings.slot].Crouch
+	settings.changed:Fire()
+end
+
 function settings.resetCamera()
 	settings.independent = false
 	settings.values.SlideEyes = movement.SlideEyes

@@ -160,6 +160,8 @@ local resetCamera = ui.button(
 local reset = ui.button(panel, "Reset", "", 16, 445, 140, function()
 	if page == "Controls" then
 		settings.resetControls()
+	elseif page == "Crouch" then
+		settings.resetCrouch()
 	else
 		settings.reset()
 	end
@@ -190,7 +192,10 @@ local function refresh()
 		end
 		return
 	end
-	reset.Text = if controls then "Сброс управления" else "Сброс оружия"
+	reset.Text = if controls
+		then "Сброс управления"
+		elseif page == "Crouch" then "Сброс приседа"
+		else "Сброс оружия"
 	local active = if isGeneral then slidePreview else preview
 	toggle.Text = (if isGeneral then "Камера слайда" else "Предпросмотр позы")
 		.. (if active then "   •   ВКЛ" else "   •   ВЫКЛ")

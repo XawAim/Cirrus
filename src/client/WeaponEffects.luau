@@ -114,8 +114,18 @@ function effects.localShot(model: Model, id: string, camera: Camera)
 	local velocity = camera.CFrame.RightVector * rng:NextNumber(5, 9) + Vector3.yAxis * 3
 	brass(Vector3.new(0.04, 0.04, 0.12), Color3.fromRGB(191, 147, 75), CFrame.new(port), 0.45, false, velocity, 36, 25)
 end
-function effects.remoteShot(position: Vector3, direction: Vector3)
-	muzzle(position + direction * 2, direction)
+function effects.remoteShot(position: Vector3, direction: Vector3, model: Model?)
+	if not model then
+		muzzle(position + direction * 2, direction)
+		return
+	end
+	local box, size = model:GetBoundingBox()
+	local tip = point(model, "Muzzle", box.Position - box.RightVector * size.X * 0.5)
+	local port = point(model, "ShellEject", box.Position + box.LookVector * size.Z * 0.45)
+	muzzle(tip, direction)
+	puff(tip, 1)
+	local velocity = box.LookVector * rng:NextNumber(5, 9) + Vector3.yAxis * 3
+	brass(Vector3.new(0.04, 0.04, 0.12), Color3.fromRGB(191, 147, 75), CFrame.new(port), 0.45, false, velocity, 36, 25)
 end
 function effects.impact(pos: Vector3, normal: Vector3, material: string)
 	local body = material == "Body"

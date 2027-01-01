@@ -3,6 +3,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local cfg = require(shared.Config.ShotEffects)
 local player = game:GetService("Players").LocalPlayer
 local effects = require(script.Parent:WaitForChild("WeaponEffects"))
+local thirdPerson = require(script.Parent:WaitForChild("ThirdPerson"))
 local audio = require(script.Parent:WaitForChild("ShotAudio"))
 local stream = shared:WaitForChild("ShotEffects") :: UnreliableRemoteEvent
 stream.OnClientEvent:Connect(function(packet)
@@ -14,9 +15,10 @@ stream.OnClientEvent:Connect(function(packet)
 	if packet.kind == "Pass" and packet.character == player.Character then
 		audio.pass(packet.position, packet.speed)
 	elseif packet.kind == "Fire" and packet.owner ~= player.UserId then
+		local model = thirdPerson.fire(packet.owner, packet.detail)
 		audio.fire(packet.detail, packet.position, false)
 		if nearby then
-			effects.remoteShot(packet.position, packet.vector)
+			effects.remoteShot(packet.position, packet.vector, model)
 		end
 	elseif packet.kind == "Impact" and nearby then
 		effects.impact(packet.position, packet.vector, packet.detail)
