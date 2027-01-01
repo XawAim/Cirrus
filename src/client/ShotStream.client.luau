@@ -3,6 +3,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local cfg = require(shared.Config.ShotEffects)
 local player = game:GetService("Players").LocalPlayer
 local effects = require(script.Parent:WaitForChild("WeaponEffects"))
+local audio = require(script.Parent:WaitForChild("ShotAudio"))
 local stream = shared:WaitForChild("ShotEffects") :: UnreliableRemoteEvent
 stream.OnClientEvent:Connect(function(packet)
 	local camera = workspace.CurrentCamera
@@ -10,7 +11,10 @@ stream.OnClientEvent:Connect(function(packet)
 		return
 	end
 	local nearby = (packet.position - camera.CFrame.Position).Magnitude < cfg.MaxEffectStuds
-	if packet.kind == "Fire" and packet.owner ~= player.UserId then
+	if packet.kind == "Pass" and packet.character == player.Character then
+		audio.pass(packet.position, packet.speed)
+	elseif packet.kind == "Fire" and packet.owner ~= player.UserId then
+		audio.fire(packet.detail, packet.position, false)
 		if nearby then
 			effects.remoteShot(packet.position, packet.vector)
 		end
@@ -18,10 +22,10 @@ stream.OnClientEvent:Connect(function(packet)
 		effects.impact(packet.position, packet.vector, packet.detail)
 	elseif packet.kind == "Path" then
 		if packet.tracer then
-			local start = if packet.owner == player.UserId
-				then camera.CFrame * Vector3.new(0.27, -0.25, -1.6)
-				else packet.position
-			effects.tracer(start, packet.vector)
+			local ray = packet.vector - packet.position
+			if ray.Magnitude > 2 then
+				effects.tracer(packet.position + ray.Unit * 2, packet.vector)
+			end
 		end
 	end
 end)

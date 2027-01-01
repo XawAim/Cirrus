@@ -2,6 +2,7 @@
 local player = game:GetService("Players").LocalPlayer
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local cfg = require(shared.Config.ShotEffects)
+local audio = require(script.Parent:WaitForChild("ShotAudio"))
 local event = shared:WaitForChild("CombatFeedback") :: RemoteEvent
 local hud = Instance.new("ScreenGui")
 hud.Name = "CombatFeedback"
@@ -49,6 +50,7 @@ event.OnClientEvent:Connect(function(character: Model, kind: string, origin: Vec
 		return
 	end
 	local kill = kind == "Kill" or kind == "HeadKill"
+	audio.hit(kill)
 	if lethal and now < untilHit and not kill then
 		return
 	end

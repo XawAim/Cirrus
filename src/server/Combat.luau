@@ -18,6 +18,7 @@ local resistance: { [string]: number } = cfg.Resistance
 type Weapon = typeof(loadout[1])
 type Shot = {
 	tracer: boolean,
+	heard: { [Model]: boolean },
 	player: Player,
 	root: BasePart,
 	weapon: Weapon,
@@ -175,6 +176,7 @@ local function advance(shot: Shot, dt: number): boolean
 		+ (shot.direction * meters - Vector3.yAxis * trajectory.drop(profile, meters)) / cfg.MetersPerStud
 	local segment = endpoint - shot.position
 	local hit = trace(shot, segment, meters)
+	events.segment(shot.position, hit or endpoint, shot.ignored, shot.heard, profile.SpeedMetersPerSecond)
 	if not hit and meters < profile.MaxMeters then
 		shot.position = endpoint
 		shot.meters = meters
@@ -227,6 +229,7 @@ local function launch(
 		params.FilterDescendantsInstances = filter
 	end
 	local shot: Shot = {
+		heard = {},
 		tracer = events.fire(player, character, rifle.Id, rifle.TracerEvery, origin, direction),
 		rewindAt = if delay > 0 then clock - delay else nil,
 		ignored = { [character] = true },

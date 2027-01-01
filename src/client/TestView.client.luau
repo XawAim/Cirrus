@@ -7,6 +7,7 @@ local shared = storage:WaitForChild("Shared")
 local loadout = require(shared.Weapons.Loadout)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
 local effects = require(script.Parent:WaitForChild("WeaponEffects"))
+local audio = require(script.Parent:WaitForChild("ShotAudio"))
 local configs = { require(shared.Config.TestWeapon), require(shared.Config.M19View) }
 local views: { [number]: WeaponModel.Rig } = {}
 for i, config in configs do
@@ -142,6 +143,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	model:PivotTo(camera.CFrame * weapon)
 	if fired and not settings.open then
 		effects.localShot(model, rifle.Id, camera)
+		audio.fire(rifle.Id, camera.CFrame.Position, true)
 	end
 	local left = weapon * rig.left
 	-- Сначала отпускаем цевьё, затем ведём предплечье по дуге ниже прицела.

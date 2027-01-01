@@ -1,4 +1,5 @@
 --!strict
+local shotAudio = require(script.Parent:WaitForChild("ShotAudio"))
 -- Принудительный вид от первого лица.
 -- StarterPlayer.CameraMode задаёт режим при входе, а контроллер возвращает его,
 -- если другой скрипт попытается переключить камеру.
@@ -145,5 +146,5 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 	-- Крен вокруг линии взгляда сохраняет позицию камеры и направление прицела.
 	landingPhase = math.min(1, landingPhase + dt / config.LandingTime)
 	local shake = impact * math.sin(landingPhase * 2 * math.pi) * (1 - landingPhase)
-	camera.CFrame *= CFrame.Angles(0, 0, roll + shake)
+	camera.CFrame *= CFrame.Angles(0, 0, roll + shake + shotAudio.roll())
 end)

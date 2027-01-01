@@ -14,4 +14,11 @@ return table.freeze({
 	BurstGap = 0.2,
 	MarkSeconds = 6,
 	MaxEffectStuds = 450,
+	NearMeters = 20,
+	MediumMeters = 65,
+	CeilingStuds = 26,
+	PassStuds = 12,
+	ShakeStuds = 4,
+	RollDegrees = 0.17,
+	SoundSpeed = 343,
 })
