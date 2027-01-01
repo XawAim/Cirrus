@@ -62,6 +62,8 @@ return freeze({
 		MaxMeters = 250,
 		DropStartMeters = 15,
 		Gravity = 9.81,
+		Penetration = 0.55,
+		Brick = false,
 	}),
 	TracerEvery = 2,
 })

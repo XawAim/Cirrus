@@ -7,6 +7,8 @@ local cfg = require(shared.Config.Combat)
 local loadout = require(shared.Weapons.Loadout)
 local damage = require(shared.Weapons.Damage)
 local trajectory = require(shared.Weapons.Trajectory)
+local penetration = require(shared.Weapons.Penetration)
+local resistance: { [string]: number } = cfg.Resistance
 type Weapon = typeof(loadout[1])
 type Shot = {
 	player: Player,
@@ -15,6 +17,9 @@ type Shot = {
 	origin: Vector3,
 	direction: Vector3,
 	params: RaycastParams,
+	filter: { Instance },
+	power: number,
+	passed: number,
 	age: number,
 	meters: number,
 	position: Vector3,
@@ -48,7 +53,8 @@ end
 local function apply(shot: Shot, target: Instance, zone: string, meters: number, dummy: boolean)
 	local root = shot.root
 	local hp = target:GetAttribute("Health") or cfg.MaxHealth
-	local amount = damage.calculate(shot.weapon, zone, meters)
+	local amount =
+		math.round(damage.calculate(shot.weapon, zone, meters) * shot.power / shot.weapon.Ballistics.Penetration)
 	if hp <= 0 or amount == 0 then
 		return
 	end
@@ -83,6 +89,46 @@ local function impact(shot: Shot, hit: RaycastResult, meters: number)
 	end
 end
 
+local function throughWall(shot: Shot, hit: RaycastResult, direction: Vector3): boolean
+	local part = hit.Instance
+	if part == workspace.Terrain then
+		return false
+	end
+	local material = part:GetAttribute("BallisticMaterial") or hit.Material.Name
+	local cost = resistance[material]
+	if not cost or (material == "Brick" and not shot.weapon.Ballistics.Brick) then
+		return false
+	end
+	-- Обратный луч ищет выход только на этой детали, в том числе при косом попадании.
+	local probe = RaycastParams.new()
+	probe.FilterType = Enum.RaycastFilterType.Include
+	probe.FilterDescendantsInstances = { part }
+	local depth = math.min(part.Size.Magnitude, shot.power / (cost * cfg.MetersPerStud)) + 0.01
+	local delta = direction * depth
+	local exit = workspace:Raycast(hit.Position + delta, -delta, probe)
+	if not exit or exit.Instance ~= part then
+		return false
+	end
+	shot.power = penetration.remaining(shot.power, cost, (exit.Position - hit.Position).Magnitude * cfg.MetersPerStud)
+	return shot.power > 0
+end
+
+local function trace(shot: Shot, segment: Vector3, meters: number): RaycastResult?
+	while true do
+		local hit = workspace:Raycast(shot.position, segment, shot.params)
+		if not hit then
+			return nil
+		end
+		impact(shot, hit, shot.meters + (meters - shot.meters) * hit.Distance / segment.Magnitude)
+		if shot.passed >= cfg.MaxPenetrations or not throughWall(shot, hit, segment.Unit) then
+			return hit
+		end
+		shot.passed += 1
+		table.insert(shot.filter, hit.Instance)
+		shot.params.FilterDescendantsInstances = shot.filter
+	end
+end
+
 local function advance(shot: Shot, dt: number): boolean
 	shot.age += dt
 	local profile = shot.weapon.Ballistics
@@ -90,10 +136,8 @@ local function advance(shot: Shot, dt: number): boolean
 	local endpoint = shot.origin
 		+ (shot.direction * meters - Vector3.yAxis * trajectory.drop(profile, meters)) / cfg.MetersPerStud
 	local segment = endpoint - shot.position
-	local hit = workspace:Raycast(shot.position, segment, shot.params)
-	if hit then
-		impact(shot, hit, shot.meters + (meters - shot.meters) * hit.Distance / segment.Magnitude)
-	elseif meters < profile.MaxMeters then
+	local hit = trace(shot, segment, meters)
+	if not hit and meters < profile.MaxMeters then
 		shot.position = endpoint
 		shot.meters = meters
 		return true
@@ -147,6 +191,9 @@ function Combat.shoot(player: Player, character: Model, root: BasePart)
 		origin = view.Position,
 		direction = direction,
 		params = params,
+		filter = filter,
+		power = rifle.Ballistics.Penetration,
+		passed = 0,
 		age = 0,
 		meters = 0,
 		position = view.Position,
