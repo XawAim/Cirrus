@@ -1,6 +1,7 @@
 --!strict
 local shared = game:GetService("ReplicatedStorage").Shared
 local cfg = require(shared.Config.Mount)
+local mount = require(shared.Weapons.Mount)
 local slots = require(shared.Weapons.Slots)
 local Pose = {}
 
@@ -34,7 +35,7 @@ function Pose.camera(root: BasePart, frame: CFrame, dt: number, enabled: boolean
 		owner = root
 		height, extension, forward = 0, 0, 0
 	end
-	local side = if enabled then root:GetAttribute("MountSide") else nil
+	local side = if enabled then mount.side(root) else nil
 	local weight = advance(side, dt)
 	local point = root:GetAttribute("MountRest")
 	if side == "Top" and point then

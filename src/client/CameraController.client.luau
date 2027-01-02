@@ -126,7 +126,7 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 	camera.CFrame += Vector3.yAxis * (lastY - base)
 	if not settings.open and camera.CameraType ~= Enum.CameraType.Scriptable then
 		recoil.apply(camera, root, c:GetAttribute("TestShots") or 0, dt)
-		local anchor = root:GetAttribute("MountAnchor")
+		local anchor = Mount.side(root) and root:GetAttribute("MountAnchor")
 		if anchor then
 			camera.CFrame = Mount.limit(anchor, camera.CFrame)
 		end

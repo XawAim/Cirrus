@@ -90,6 +90,16 @@ task.wait(0.5)
 tap("Mount")
 repeat
 	task.wait()
+until player:GetAttribute("MountRelease")
+task.wait(0.35)
+tap("Mount")
+repeat
+	task.wait()
+until player:GetAttribute("MountAgain") and not root:GetAttribute("MountSide") and not root:GetAttribute("MountAnchor")
+task.wait(0.3)
+tap("Mount")
+repeat
+	task.wait()
 until player:GetAttribute("MountMove")
 local move = Instance.new("InputBinding")
 move.Type = Enum.InputBindingType.Scriptable

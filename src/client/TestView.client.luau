@@ -126,7 +126,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	model.Parent = camera
 	arms.Parent = camera
-	local mounted = root and root:GetAttribute("MountAnchor") and not settings.open
+	local mounted = root and mount.side(root) and not settings.open
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
 	ads = settings.viewAim

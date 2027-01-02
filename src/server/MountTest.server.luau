@@ -42,7 +42,8 @@ local function test(player: Player, i: number)
 	part(Vector3.new(20, 1, 20), base - Vector3.yAxis * 0.5)
 	root.CFrame = CFrame.new(base + Vector3.yAxis * 3.2)
 	local cover = part(Vector3.new(6, 2, 1), base + Vector3.new(0, 2.75, -1.8))
-	local report = { moved = false, debug = "", slot = i, trace = "", passed = false, ping = 0, overlap = false }
+	local report =
+		{ released = false, moved = false, debug = "", slot = i, trace = "", passed = false, ping = 0, overlap = false }
 	results[i] = report
 	local last = ""
 	run.PostSimulation:Connect(function()
@@ -73,6 +74,18 @@ local function test(player: Player, i: number)
 	cover.Position = eye + Vector3.new(0, -1.65, -1.8)
 	root:SetAttribute("Magazine", if i == 1 then 5 else 1)
 	player:SetAttribute("MountReady", true)
+	repeat
+		task.wait()
+	until root:GetAttribute("MountSide") == "Top"
+	player:SetAttribute("MountRelease", true)
+	repeat
+		task.wait()
+	until not root:GetAttribute("MountAnchor")
+		and not root:GetAttribute("MountSide")
+		and not root:GetAttribute("MountOrigin")
+		and not root:GetAttribute("MountRest")
+	report.released = true
+	player:SetAttribute("MountAgain", true)
 	repeat
 		task.wait()
 	until root:GetAttribute("MountSide") == "Top"

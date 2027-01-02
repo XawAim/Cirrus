@@ -79,8 +79,26 @@ function Mount.limit(anchor: CFrame, view: CFrame): CFrame
 		)
 end
 
+-- Поза и ограничение поворота действуют только при полном состоянии упора.
+function Mount.side(root: BasePart): string?
+	local side = root:GetAttribute("MountSide")
+	if
+		side
+		and root:GetAttribute("MountAnchor")
+		and root:GetAttribute("MountRest")
+		and root:GetAttribute("MountOrigin")
+	then
+		return side
+	end
+	return nil
+end
 function Mount.clear(root: BasePart)
-	if root:GetAttribute("MountAnchor") then
+	if
+		root:GetAttribute("MountAnchor")
+		or root:GetAttribute("MountSide")
+		or root:GetAttribute("MountRest")
+		or root:GetAttribute("MountOrigin")
+	then
 		root:SetAttribute("MountAnchor", nil)
 		root:SetAttribute("MountSide", nil)
 		root:SetAttribute("MountRest", nil)
@@ -90,11 +108,14 @@ end
 
 function Mount.step(character: Model, root: BasePart, view: CFrame, tap: boolean, allowed: boolean)
 	local anchor = root:GetAttribute("MountAnchor")
-	if not allowed or (anchor and tap) then
+	if not allowed or (anchor and tap) or ((anchor or root:GetAttribute("MountSide")) and not Mount.side(root)) then
 		Mount.clear(root)
 		return
 	end
 	if not anchor and not tap then
+		if root:GetAttribute("MountRest") or root:GetAttribute("MountOrigin") then
+			Mount.clear(root)
+		end
 		return
 	end
 	local eye = view.Position - root.Position

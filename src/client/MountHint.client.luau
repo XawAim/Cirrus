@@ -18,6 +18,8 @@ label.BackgroundTransparency = 0.25
 label.Visible = false
 label.Parent = gui
 gui.Parent = player:WaitForChild("PlayerGui")
+local previous: Instance? = nil
+local releasedUntil = 0
 local function update(): string?
 	local c = player.Character
 	local camera = workspace.CurrentCamera
@@ -34,10 +36,20 @@ local function update(): string?
 	then
 		return nil
 	end
-	local active = root:GetAttribute("MountSide")
+	local active = mount.side(root)
 	if active then
+		previous = root
+		releasedUntil = 0
 		label.TextColor3 = Color3.fromRGB(52, 225, 196)
 		return `УПОР {names[active]}   •   E / LB  СНЯТЬ`
+	end
+	if previous == root then
+		previous = nil
+		releasedUntil = os.clock() + 0.65
+	end
+	if os.clock() < releasedUntil then
+		label.TextColor3 = Color3.new(1, 1, 1)
+		return "УПОР СНЯТ"
 	end
 	if
 		not c:GetAttribute("Aiming")
@@ -62,7 +74,7 @@ local function update(): string?
 	if h.FloorMaterial == Enum.Material.Air then
 		return nil
 	end
-	return `E / LB   •   УПОР {names[side]}`
+	return `E / LB   •   ВКЛЮЧИТЬ УПОР {names[side]}`
 end
 while gui.Parent do
 	local text = update()
