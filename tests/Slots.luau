@@ -72,7 +72,6 @@ for _ = 1, 60 do
 	shots += if fired then 1 else 0
 end
 assert(shots == 7, "400 RPM cap")
-print("Slots: OK")
 
 local a = slots.capture(root, loadout)
 a.WeaponKind = 1
@@ -87,15 +86,33 @@ stored.StoredWeaponKind = 1
 stored.StoredMagazine = 22
 stored.StoredGold = true
 local position = data.WeaponSlot
-assert(slots.switch(root, loadout, 3 - position, storage))
-assert(slots.kind(root) == 1 and data.Magazine == 22 and data.Gold and data.EquipLeft == 0.36)
+assert(slots.switch(root, loadout, 3 - position, storage), "switch to duplicate")
+assert(
+	slots.kind(root) == 1 and data.Magazine == 22 and data.Gold and data.EquipLeft == 0.36,
+	"second rifle ammo and skin"
+)
 data.EquipLeft = 0
-assert(slots.switch(root, loadout, position, storage))
+assert(slots.switch(root, loadout, position, storage), "switch back")
 assert(
 	data.Magazine == 7
 		and data.Reserve == 13
 		and data.Mods == "optic"
 		and not data.Gold
 		and data.NeedsBolt
-		and data.ReloadStage == "MagIn"
+		and data.ReloadStage == "MagIn",
+	"first rifle reload and mods"
 )
+
+for _, stage in { "MagOut", "MagIn" } do
+	data.ReloadStage = stage
+	data.ReloadLeft = 0.15
+	data.NeedsBolt = true
+	local drop = slots.capture(root, loadout)
+	slots.equip(root, drop, 0.36)
+	assert(
+		data.ReloadStage == stage and data.AutoReloadPaused and data.NeedsBolt and data.ReloadLeft == 0,
+		"reload interrupted"
+	)
+	assert(data.Magazine == 7 and data.Reserve == 13, "ammo after pickup")
+end
+print("Slots: OK")
