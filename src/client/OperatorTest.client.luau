@@ -39,6 +39,33 @@ local function test(round: number): string
 	local results = {}
 	local maxError = 0
 	local function sample(slot: number, checkGrip: boolean?)
+		local body = workspace:FindFirstChild("FirstPersonBody") :: Model
+		assert(body and game.Lighting.GlobalShadows, "body/shadows")
+		local bodies = 0
+		for _, m in workspace:GetChildren() do
+			if m.Name == "FirstPersonBody" then
+				bodies += 1
+			end
+		end
+		assert(bodies == 1 and #body:GetChildren() == 11, "body copies")
+		local cameraFrame = (workspace.CurrentCamera :: Camera).CFrame
+		local down = CFrame.new(cameraFrame.Position) * root.CFrame.Rotation * CFrame.Angles(math.rad(-78), 0, 0)
+		for _, part in body:GetChildren() do
+			assert(
+				part:IsA("BasePart") and part.CastShadow and not part.CanQuery and not part.CanCollide,
+				"body collision"
+			)
+			if part.Name:match("Foot$") or part.Name == "UpperTorso" or part.Name == "Belt" then
+				local point = down:PointToObjectSpace(part.Position)
+				assert(
+					point.Z < 0
+						and math.abs(point.Y) < -point.Z * 1.73
+						and math.abs(point.X) < -point.Z * 1.73
+						and part.Transparency < 1,
+					`body view {part.Name} {point}`
+				)
+			end
+		end
 		local kit = workspace:FindFirstChild("OperatorKit") :: Model
 		assert(kit and not kit:FindFirstChild("Wrist", true), "peer kit")
 		local count = 0
