@@ -65,6 +65,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 	end
 	local weapon = loadout[slot]
 	local profile = profiles[weapon.Id]
+	rig.setGold(root:GetAttribute("Gold") ~= false)
 	local model = rig.model:Clone()
 	local mechanism = WeaponAction.new(model, weapon.Id)
 	local travel = 0
@@ -135,6 +136,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		character = character,
 		root = root,
 		slot = slot,
+		gold = root:GetAttribute("Gold") ~= false,
 		id = weapon.Id,
 		model = model,
 		update = update,
@@ -165,6 +167,7 @@ type Actor = {
 	character: Model,
 	root: BasePart,
 	slot: number,
+	gold: boolean,
 	id: string,
 	model: Model,
 	update: (number) -> (),
@@ -205,7 +208,14 @@ run.PreAnimation:Connect(function(dt)
 		local slot = Slots.kind(root)
 		local actor = active[player]
 		if
-			actor and (actor.character ~= character or actor.root ~= root or actor.slot ~= slot or not actor.valid())
+			actor
+			and (
+				actor.character ~= character
+				or actor.root ~= root
+				or actor.slot ~= slot
+				or actor.gold ~= (root:GetAttribute("Gold") ~= false)
+				or not actor.valid()
+			)
 		then
 			clear(player)
 		end

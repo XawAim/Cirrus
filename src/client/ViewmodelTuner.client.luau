@@ -162,6 +162,14 @@ for index, title in { "Перезарядка", "Пустой маг." } do
 end
 local camo = ui.button(panel, "Camo", "", 216, 96, 132, function()
 	settings.gold = not settings.gold
+	local ctx = player:FindFirstChild("PlayContext")
+	local gold = ctx and ctx:FindFirstChild("GoldPreview")
+	if gold and gold:IsA("InputAction") then
+		gold:Fire(true)
+		task.delay(0.1, function()
+			gold:Fire(false)
+		end)
+	end
 	settings.changed:Fire()
 end)
 local resetCamera = ui.button(

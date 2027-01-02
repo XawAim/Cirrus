@@ -108,6 +108,14 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		return
 	end
 	local model = rig.model
+	if slot == 1 and not settings.open and root then
+		local gold = root:GetAttribute("Gold") ~= false
+		if model:GetAttribute("ActiveGold") ~= gold or settings.gold ~= gold then
+			rig.setGold(gold)
+			settings.gold = gold
+			model:SetAttribute("ActiveGold", gold)
+		end
+	end
 	model.Parent = camera
 	arms.Parent = camera
 	local preview = settings.preview

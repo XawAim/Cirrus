@@ -146,6 +146,9 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local kind = Slots.kind(root)
 	local rifle = loadout[kind]
+	if RunService:IsStudio() and pressed(character, context, "GoldPreview") and kind == 1 then
+		root:SetAttribute("Gold", root:GetAttribute("Gold") == false)
+	end
 	if tuning then
 		tuning.syncAmmo(root, kind, humanoid, slot)
 	end
