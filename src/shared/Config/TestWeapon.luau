@@ -18,7 +18,7 @@ return table.freeze({
 	Camo = "FullGold",
 	Length = 3.65,
 	Receiver = {
-		HandleOffsetY = -0.001, -- до масштабирования модели
+		HandleOffsetY = -0.0078, -- до масштабирования модели
 		Mesh = "rbxassetid://89635862974722",
 		Size = Vector3.new(0.24465728, 0.18982309, 0.06464031),
 		Center = Vector3.new(0.07000208, 0.01522435, -0.00966692),
