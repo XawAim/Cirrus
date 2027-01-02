@@ -125,6 +125,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	model.Parent = camera
 	arms.Parent = camera
+	local mounted = root and root:GetAttribute("MountAnchor") and not settings.open
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
 	ads = settings.viewAim
@@ -136,7 +137,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local shots = c:GetAttribute("TestShots") or 0
 	local fired = shots > last
 	if fired then
-		kick = 1
+		kick = if mounted then mountConfig.Recoil else 1
 	end
 	last = math.max(last, shots)
 	kick *= math.exp(-rifle.Accuracy.VisualDecay * dt)
@@ -145,7 +146,8 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		speed = if preview == "Sprint" then 1.5 elseif preview == "TacSprint" then 1.85 else 0
 	end
 	phase += dt * (2 + speed * 6) * values.SwaySpeed
-	local sway = values.Sway * (0.16 + speed) * (1 - ads * 0.93)
+	local stability = if mounted then mountConfig.Sway else 1
+	local sway = stability * values.Sway * (0.16 + speed) * (1 - ads * 0.93)
 	local hip = if state == "Crouch" then poses.Crouch else poses.Hip
 	if state == "TacSprint" or state == "Sprint" then
 		hip = if state == "Sprint" then poses.Sprint else poses.TacSprint
@@ -204,7 +206,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	wall += (target - wall) * (1 - math.exp(-mountConfig.WallSpeed * dt))
 	local weapon = CFrame.new(0, -0.25 * wall, 0.32 * wall)
 		* CFrame.Angles(wall * mountConfig.WallPitch, 0, 0)
-		* CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
+		* CFrame.Angles(lag.X * weight * stability, lag.Y * weight * stability, 0)
 		* offset
 		* inspection
 		* motion

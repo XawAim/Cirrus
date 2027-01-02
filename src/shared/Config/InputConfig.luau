@@ -20,6 +20,7 @@ local InputConfig = {
 		Prone = { Enum.KeyCode.X },
 		Aim = { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 },
 		Fire = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 },
+		Mount = { Enum.KeyCode.E, Enum.KeyCode.ButtonL1 },
 		Inspect = { Enum.KeyCode.V, Enum.KeyCode.ButtonR3 },
 		FireMode = { Enum.KeyCode.B, Enum.KeyCode.DPadLeft },
 		Pickup = { Enum.KeyCode.F, Enum.KeyCode.DPadRight },

@@ -13,6 +13,7 @@ local config = require(
 local localPlayer = Players.LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local recoil = require(script.Parent:WaitForChild("Recoil"))
+local Mount = require(game:GetService("ReplicatedStorage").Shared.Weapons.Mount)
 local Aim = require(game:GetService("ReplicatedStorage").Shared.Weapons.Aim)
 -- Измеряем только поворот штатной камеры, до наклона, отдачи и тряски.
 local beforeInput: CFrame? = nil
@@ -124,6 +125,10 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 	camera.CFrame += Vector3.yAxis * (lastY - base)
 	if not settings.open and camera.CameraType ~= Enum.CameraType.Scriptable then
 		recoil.apply(camera, root, c:GetAttribute("TestShots") or 0, dt)
+		local anchor = root:GetAttribute("MountAnchor")
+		if anchor then
+			camera.CFrame = Mount.limit(anchor, camera.CFrame)
+		end
 	end
 	local lateral = math.clamp(root.AssemblyLinearVelocity:Dot(camera.CFrame.RightVector) / 18, -1, 1)
 	local lean = if state == "Slide" then -config.SlideRoll else -lateral * config.StrafeRoll

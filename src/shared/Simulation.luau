@@ -22,6 +22,8 @@ local tuning = if RunService:IsStudio() and RunService:IsRunning()
 	else nil
 local handling = require(script.Parent.Config.Handling)
 local Slots = require(script.Parent.Weapons.Slots)
+local Mount = require(script.Parent.Weapons.Mount)
+local mountConfig = require(script.Parent.Config.Mount)
 local FireControl = require(script.Parent.Weapons.FireControl)
 local WeaponState = require(script.Parent.Weapons.WeaponState)
 local Accuracy = require(script.Parent.Weapons.Accuracy)
@@ -74,7 +76,10 @@ local function recordShot(root: BasePart, stance: string, seed: number)
 	root:SetAttribute("ShotSpread", angle)
 	root:SetAttribute("Bloom", math.min(1, bloom + cfg.BloomPerShot))
 	root:SetAttribute("Burst", index)
-	root:SetAttribute("BurstKick", total + Vector2.new(x, y))
+	root:SetAttribute(
+		"BurstKick",
+		total + Vector2.new(x, y) * (if root:GetAttribute("MountAnchor") then mountConfig.Recoil else 1)
+	)
 	root:SetAttribute("ShotAge", 0)
 end
 
@@ -175,6 +180,7 @@ local function stepPlayer(player: Player, dt: number)
 	end
 	local aimTap = pressed(character, context, "Aim")
 	local inspectTap = pressed(character, context, "Inspect")
+	local mountTap = pressed(character, context, "Mount")
 	local reloadTap = pressed(character, context, "Reload")
 	local aim = Aim.intent(
 		toggle,
@@ -187,6 +193,7 @@ local function stepPlayer(player: Player, dt: number)
 		humanoid:SetAttribute("InspectLeft", 0)
 		character:SetAttribute("Aiming", false)
 		updateAccuracy(root, stance, false, dt)
+		Mount.clear(root)
 		Mantle.step(character, root, humanoid, dt)
 		return
 	end
@@ -310,6 +317,7 @@ local function stepPlayer(player: Player, dt: number)
 				root:SetAttribute("AutoReloadPaused", true)
 			end
 			character:SetAttribute("Aiming", false)
+			Mount.clear(root)
 			Mantle.step(character, root, humanoid, dt)
 			return
 		end
@@ -379,6 +387,20 @@ local function stepPlayer(player: Player, dt: number)
 	local allowed = stance == "Walk" or stance == "Sprint" or stance == "TacSprint"
 	local launch, airborne, carry, rebound =
 		JumpState.update(character, dt, grounded, jump, allowed, moving or slideJump)
+	Mount.step(
+		character,
+		root,
+		player:GetCameraState().CFrame,
+		mountTap,
+		aim
+			and equip <= 0
+			and reload <= 0
+			and grounded
+			and not launch
+			and not moving
+			and stance == old
+			and (stance == "Walk" or stance == "Crouch" or stance == "Prone")
+	)
 	if equip > 0 then
 		fire, pending = false, false
 	elseif not infinite and (reload > 0 or reloadTap or autoReload) then
@@ -407,6 +429,7 @@ local function stepPlayer(player: Player, dt: number)
 				reload = 0
 			end
 		elseif WeaponState.beginReload(state, stance, not grounded or launch) then
+			Mount.clear(root)
 			local left, afterOut, afterIn = WeaponState.reloadTiming(state, rifle.ReloadMs)
 			humanoid:SetAttribute("AfterMagOut", afterOut)
 			humanoid:SetAttribute("AfterMagIn", afterIn)
