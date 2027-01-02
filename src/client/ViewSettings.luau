@@ -28,7 +28,7 @@ local function profile(slot: number)
 	return { poses = poses, values = values }
 end
 local settings = {
-	values = { SlideEyes = movement.SlideEyes, DefaultFov = movement.DefaultFov, WeaponFov = 70 } :: { [string]: number },
+	values = { SlideEyes = movement.SlideEyes, DefaultFov = movement.DefaultFov, WeaponFov = movement.WeaponFov } :: { [string]: number },
 	profiles = { profile(1), profile(2) },
 	slot = 1,
 	gold = weapons[1].Camo == "FullGold",
@@ -55,7 +55,7 @@ function settings.resetCrouch()
 end
 
 function settings.resetCamera()
-	settings.values.WeaponFov = 70
+	settings.values.WeaponFov = movement.WeaponFov
 	settings.independent = false
 	settings.values.SlideEyes = movement.SlideEyes
 	settings.values.DefaultFov = movement.DefaultFov

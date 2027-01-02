@@ -23,6 +23,7 @@ local MovementConfig = {
 	ProneEyes = 0.9,
 	SlideEyes = 2.9,
 	DefaultFov = 120,
+	WeaponFov = 100,
 	SlideCameraTime = 0.18,
 	StanceTime = 0.2,
 	StrafeRoll = math.rad(1.5),
