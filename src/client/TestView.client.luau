@@ -5,6 +5,8 @@ local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local shared = storage:WaitForChild("Shared")
+local inspect = require(script.Parent.InspectMotion)
+local inspection = CFrame.identity
 local handling = require(shared.Config.Handling)
 local loadout = require(shared.Weapons.Loadout)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
@@ -192,8 +194,11 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local reload = reloads[slot]
 	local motion, pull = reload.update(dt, rifle.ReloadMs, stage, remaining, empty)
 	pull = math.max(pull, check * 0.8)
+	local remainingInspect = if settings.open then 0 else h:GetAttribute("InspectLeft") or 0
+	inspection = inspection:Lerp(inspect(remainingInspect, slot == 2), 1 - math.exp(-dt * 32))
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
+		* inspection
 		* motion
 		* CFrame.new(math.sin(phase) * sway, math.cos(phase * 2) * sway * 0.55, kick * rifle.Accuracy.VisualBack)
 		* CFrame.Angles(math.rad(rifle.Accuracy.VisualKick) * kick * weight, 0, 0)

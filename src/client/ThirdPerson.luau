@@ -3,6 +3,7 @@ local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local players = game:GetService("Players")
 local run = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local inspect = require(script.Parent.InspectMotion)
 local loadout = require(shared.Weapons.Loadout)
 local profiles = require(shared.Config.ThirdPerson)
 local pose = require(shared.Weapons.ThirdPersonPose)
@@ -125,7 +126,11 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 	end
 	local function render(dt: number)
 		-- Кисть ограничена длиной руки. Оружие следует за реальной кистью.
-		local frame = CFrame.new(rh.Position) * root.CFrame.Rotation * transform.Rotation * grip
+		local frame = CFrame.new(rh.Position)
+			* root.CFrame.Rotation
+			* transform.Rotation
+			* CFrame.new():Lerp(inspect(h:GetAttribute("InspectLeft") or 0, slot == 2).Rotation, 0.5)
+			* grip
 		model:PivotTo(frame)
 		travel = mechanism.apply(frame, dt, pull, 1)
 	end

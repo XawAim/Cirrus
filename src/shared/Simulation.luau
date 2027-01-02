@@ -174,6 +174,7 @@ local function stepPlayer(player: Player, dt: number)
 		root:SetAttribute("ToggleAim", toggle)
 	end
 	local aimTap = pressed(character, context, "Aim")
+	local inspectTap = pressed(character, context, "Inspect")
 	local reloadTap = pressed(character, context, "Reload")
 	local aim = Aim.intent(
 		toggle,
@@ -183,6 +184,7 @@ local function stepPlayer(player: Player, dt: number)
 		equip > 0 or stance == "Mantle" or modeChanged
 	)
 	if stance == "Mantle" then
+		humanoid:SetAttribute("InspectLeft", 0)
 		character:SetAttribute("Aiming", false)
 		updateAccuracy(root, stance, false, dt)
 		Mantle.step(character, root, humanoid, dt)
@@ -419,6 +421,27 @@ local function stepPlayer(player: Player, dt: number)
 		fire, pending = false, false
 	end
 	local shot, delayLeft = FireControl.step(cooldown, dt, 60 / rifle.RPM, fire or pending)
+	local inspection = humanoid:GetAttribute("InspectLeft") or 0
+	local blocked = fire
+		or trigger
+		or shot
+		or pending
+		or aim
+		or reloadTap
+		or reload > 0
+		or equip > 0
+		or stance == "Sprint"
+		or stance == "TacSprint"
+		or stance == "Dive"
+		or stance == "Slide"
+	if blocked then
+		inspection = 0
+	elseif inspectTap and inspection <= 0 then
+		inspection = handling.Inspect
+	else
+		inspection = math.max(0, inspection - dt)
+	end
+	humanoid:SetAttribute("InspectLeft", inspection)
 	updateAccuracy(root, stance, aim, dt)
 	if shot then
 		if not infinite then
