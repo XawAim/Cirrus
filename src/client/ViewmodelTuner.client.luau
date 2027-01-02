@@ -33,7 +33,8 @@ local general = {
 	spec("Sway", "Покачивание   ·   амплитуда", 0, 0.15, 3),
 	spec("SwaySpeed", "Покачивание   ·   скорость", 0, 3, 2),
 	spec("SlideEyes", "Слайд   ·   высота глаз", 1.2, 3.8, 2),
-	spec("DefaultFov", "Угол обзора   ·   FOV°", 80, 120, 0),
+	spec("DefaultFov", "FOV мира   ·   °", 80, 120, 0),
+	spec("WeaponFov", "FOV оружия   ·   °", 50, 100, 0),
 }
 local gui = Instance.new("ScreenGui")
 gui.Name = "ViewmodelTuner"
@@ -75,6 +76,7 @@ local function values(): { [string]: number }
 	if page == "General" or page == "Controls" then
 		local v = table.clone(profile.values)
 		v.SlideEyes, v.DefaultFov = settings.values.SlideEyes, settings.values.DefaultFov
+		v.WeaponFov = settings.values.WeaponFov
 		return v
 	elseif page == "Grip" then
 		return profile.values
@@ -85,7 +87,7 @@ local function values(): { [string]: number }
 end
 local function write(key: string, n: number)
 	local profile = settings.profiles[settings.slot]
-	if key == "SlideEyes" or key == "DefaultFov" then
+	if key == "SlideEyes" or key == "DefaultFov" or key == "WeaponFov" then
 		settings.values[key] = n
 	elseif page == "General" or page == "Grip" or page == "Controls" then
 		profile.values[key] = n
@@ -177,7 +179,7 @@ local resetCamera = ui.button(
 	"ResetCamera",
 	"Сброс камеры для обоих стволов",
 	16,
-	382,
+	396,
 	332,
 	settings.resetCamera
 )
@@ -239,6 +241,8 @@ local function refresh()
 	local fields = if controls then controlFields elseif isGeneral then general elseif page == "Grip" then grips else axes
 	local v = values()
 	for i, show in rows do
+		local row = panel:FindFirstChild(`Row{i}`) :: Frame
+		row.Position = UDim2.fromOffset(16, 130 + (i - 1) * (if isGeneral then 43 else 48))
 		local field = fields[i]
 		show(field, if field then v[field.key] else 0)
 	end

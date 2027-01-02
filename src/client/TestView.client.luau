@@ -58,8 +58,19 @@ hud.Name = "HipReticle"
 hud.ResetOnSpawn = false
 hud.ScreenInsets = Enum.ScreenInsets.None
 hud.Parent = player:WaitForChild("PlayerGui")
+local viewport = Instance.new("ViewportFrame")
+viewport.Name = "WeaponView"
+viewport.Size = UDim2.fromScale(1, 1)
+viewport.BackgroundTransparency = 1
+viewport.Ambient = Color3.fromRGB(152, 157, 164)
+viewport.LightColor = Color3.fromRGB(244, 235, 215)
+viewport.Parent = hud
+local lens = Instance.new("Camera")
+lens.Parent = viewport
+viewport.CurrentCamera = lens
 local dot = Instance.new("Frame")
 dot.Name = "Dot"
+dot.ZIndex = 2
 dot.AnchorPoint = Vector2.new(0.5, 0.5)
 dot.Position = UDim2.fromScale(0.5, 0.5)
 dot.Size = UDim2.fromOffset(4, 4)
@@ -124,8 +135,10 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 			model:SetAttribute("ActiveGold", gold)
 		end
 	end
-	model.Parent = camera
-	arms.Parent = camera
+	lens.CFrame = camera.CFrame
+	lens.FieldOfView = settings.values.WeaponFov
+	model.Parent = viewport
+	arms.Parent = viewport
 	local mounted = root and mount.side(root) and not settings.open
 	local preview = settings.preview
 	local state = if preview ~= "" then preview else c:GetAttribute("MovementStance")
@@ -222,7 +235,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	local travel = action.apply(camera.CFrame * weapon, dt, pull, rig.scale / configs[slot].ViewScale)
 	if fired and not settings.open then
-		effects.localShot(model, rifle.Id, camera)
+		effects.localShot(model, rifle.Id, camera, lens.FieldOfView)
 		audio.fire(rifle.Id, camera.CFrame.Position, true)
 	end
 	local left = weapon * rig.left

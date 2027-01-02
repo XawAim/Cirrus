@@ -28,7 +28,7 @@ local function profile(slot: number)
 	return { poses = poses, values = values }
 end
 local settings = {
-	values = { SlideEyes = movement.SlideEyes, DefaultFov = movement.DefaultFov } :: { [string]: number },
+	values = { SlideEyes = movement.SlideEyes, DefaultFov = movement.DefaultFov, WeaponFov = 70 } :: { [string]: number },
 	profiles = { profile(1), profile(2) },
 	slot = 1,
 	gold = weapons[1].Camo == "FullGold",
@@ -55,6 +55,7 @@ function settings.resetCrouch()
 end
 
 function settings.resetCamera()
+	settings.values.WeaponFov = 70
 	settings.independent = false
 	settings.values.SlideEyes = movement.SlideEyes
 	settings.values.DefaultFov = movement.DefaultFov
@@ -110,7 +111,7 @@ function settings.export(): string
 		table.insert(lines, `{name} = {p.values[name]},`)
 	end
 	table.insert(lines, "-- MovementConfig.luau")
-	for _, name in { "SlideEyes", "DefaultFov" } do
+	for _, name in { "SlideEyes", "DefaultFov", "WeaponFov" } do
 		table.insert(lines, `{name} = {settings.values[name]},`)
 	end
 	table.insert(lines, `-- {loadout[settings.slot].Id}.Aim`)

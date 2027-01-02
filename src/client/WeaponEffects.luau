@@ -102,10 +102,17 @@ local function point(model: Model, name: string, fallback: Vector3): Vector3
 	end
 	return fallback
 end
-function effects.localShot(model: Model, id: string, camera: Camera)
+function effects.localShot(model: Model, id: string, camera: Camera, weaponFov: number)
 	local box, size = model:GetBoundingBox()
 	local tip = point(model, "Muzzle", box.Position - box.RightVector * size.X * 0.5)
 	local port = point(model, "ShellEject", box.Position + box.LookVector * size.Z * 0.45)
+	-- Вспышка и гильза живут в мире. Совмещаем их с проекцией отдельной камеры.
+	local ratio = math.tan(math.rad(camera.FieldOfView / 2)) / math.tan(math.rad(weaponFov / 2))
+	local function project(pos: Vector3): Vector3
+		local p = camera.CFrame:PointToObjectSpace(pos)
+		return camera.CFrame:PointToWorldSpace(Vector3.new(p.X * ratio, p.Y * ratio, p.Z))
+	end
+	tip, port = project(tip), project(port)
 	local now = os.clock()
 	burst = if now - last < cfg.BurstGap and lastId == id then burst + 1 else 1
 	last, lastId = now, id
