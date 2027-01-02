@@ -5,6 +5,9 @@ local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local shared = storage:WaitForChild("Shared")
+local mount = require(shared.Weapons.Mount)
+local mountConfig = require(shared.Config.Mount)
+local wall = 0
 local inspect = require(script.Parent.InspectMotion)
 local inspection = CFrame.identity
 local handling = require(shared.Config.Handling)
@@ -105,6 +108,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		arms.Parent = nil
 		pose, tacBlend, ads = poses.Hip, 0, 0
 		previousView = nil
+		wall = 0
 		lag = Vector2.zero
 		dot.Visible = false
 		last = 0
@@ -196,7 +200,11 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	pull = math.max(pull, check * 0.8)
 	local remainingInspect = if settings.open then 0 else h:GetAttribute("InspectLeft") or 0
 	inspection = inspection:Lerp(inspect(remainingInspect, slot == 2), 1 - math.exp(-dt * 32))
-	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
+	local target = if settings.open then 0 else mount.wall(c, camera.CFrame, slot)
+	wall += (target - wall) * (1 - math.exp(-mountConfig.WallSpeed * dt))
+	local weapon = CFrame.new(0, -0.25 * wall, 0.32 * wall)
+		* CFrame.Angles(wall * mountConfig.WallPitch, 0, 0)
+		* CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
 		* inspection
 		* motion
