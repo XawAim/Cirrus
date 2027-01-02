@@ -124,6 +124,7 @@
 - 2.14.4 — на проверке, Siph, `feat/siph-weapon-slots`, `cf4005a`. Подсказка подбора.
 - 2.14.5 — на проверке, Siph, `feat/siph-weapon-slots`, `74f5f83`. Доставание и отключаемое колесо.
 - 2.14.6 — на проверке, Siph, `feat/siph-weapon-slots`, `6a95b4e`. Осмотр V, режим огня B.
+- 2.14.9 — в работе, Siph, `feat/siph-weapon-slots`. Один целик и первое доставание при подборе. WeaponModel, WeaponDrops, ThirdPerson.
 - 2.14.8 — готово, Siph, `feat/siph-weapon-slots`, `e244909`. Studio Play — на спавне два ствола, обмен M19 проверен. Мушка и целик подняты на 90°. Сложенный целик остаётся частью корпуса. 19 тестов, StyLua, Selene и Rojo прошли.
 - 2.14.7 — на проверке, Siph, `feat/siph-weapon-slots`. Сетевые проверки.
 - 2.15 — свободно: упор и стены.
