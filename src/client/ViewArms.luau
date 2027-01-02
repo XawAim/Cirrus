@@ -1,6 +1,8 @@
 --!strict
 local operators = require(game:GetService("ReplicatedStorage").Shared.Config.Operators)
 local player = game:GetService("Players").LocalPlayer
+local settings = require(script.Parent.ViewSettings)
+local createWrist = require(script.Parent.Wrist)
 local ViewArms = {}
 local length = 1.49
 local overlap = 0.09
@@ -72,12 +74,15 @@ function ViewArms.new()
 	model.Name = "ViewArms"
 	local left = arm(model, "Left", -1)
 	local right = arm(model, "Right", 1)
+	local forearm = model:FindFirstChild("LeftLowerArm") :: Part
+	local wrist = createWrist(model, forearm:FindFirstChild("WristAccessory") :: Attachment)
 	return model,
 		function(camera: CFrame, leftGrip: Vector3, rightGrip: Vector3)
 			local character = player.Character
 			local look = operators.resolve(character and character:GetAttribute("OperatorId"))
 			left(camera, leftGrip, look)
 			right(camera, rightGrip, look)
+			wrist(settings.wrist)
 		end
 end
 

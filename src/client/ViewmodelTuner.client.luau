@@ -174,6 +174,10 @@ local camo = ui.button(panel, "Camo", "", 216, 96, 132, function()
 	end
 	settings.changed:Fire()
 end)
+local wrist = ui.button(panel, "Wrist", "", 216, 96, 132, function()
+	settings.wrist = (settings.wrist + 1) % 3
+	settings.changed:Fire()
+end)
 local resetCamera = ui.button(
 	panel,
 	"ResetCamera",
@@ -213,7 +217,9 @@ local function refresh()
 	exportButton.Visible = not stats
 	resetCamera.Visible = isGeneral
 	camo.Visible = page == "Hip" and settings.slot == 1
-	toggle.Size = UDim2.fromOffset(if camo.Visible then 194 else 332, toggle.Size.Y.Offset)
+	wrist.Visible = isGeneral
+	wrist.Text = ({ "Без аксессуара", "Часы UTC", "Браслет" })[settings.wrist + 1]
+	toggle.Size = UDim2.fromOffset(if camo.Visible or isGeneral then 194 else 332, toggle.Size.Y.Offset)
 	camo.Text = if settings.gold then "Снять FullGold" else "Надеть FullGold"
 	if stats then
 		for _, show in rows do

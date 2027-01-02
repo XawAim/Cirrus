@@ -15,6 +15,7 @@ local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
 local WeaponAction = require(script.Parent:WaitForChild("WeaponAction"))
 local views = { require(shared.Config.TestWeapon), require(shared.Config.M19View) }
 local ThirdPerson = {}
+local createKit = require(script.Parent.OperatorKit)
 local templates: { [number]: WeaponModel.Rig } = {}
 local axes = CFrame.lookAt(Vector3.zero, -Vector3.xAxis):Inverse()
 
@@ -184,6 +185,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 	update(0)
 	render(0)
 	model.Parent = workspace
+	local kit, renderKit = createKit(character, slot, templates, root:GetAttribute("Gold") ~= false)
 	return {
 		character = character,
 		root = root,
@@ -192,7 +194,10 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		id = weapon.Id,
 		model = model,
 		update = update,
-		render = render,
+		render = function(dt: number)
+			render(dt)
+			renderKit()
+		end,
 		fire = function()
 			mechanism.fire()
 			kick = 1
@@ -205,6 +210,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 				and h.Parent == character
 		end,
 		dispose = function()
+			kit:Destroy()
 			restore()
 			for _, side in { left, right } do
 				side.ik:Destroy()

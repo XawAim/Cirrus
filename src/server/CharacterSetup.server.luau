@@ -12,7 +12,7 @@ local function dress(character: Model)
 	local look = operators.Default
 	character:SetAttribute("OperatorId", look.Id)
 	local function paint(part: Instance)
-		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+		if part:IsA("BasePart") and part.Parent == character and part.Name ~= "HumanoidRootPart" then
 			local name = part.Name
 			part.Color = if name == "Head"
 				then (if look.Masked then look.Glove else look.Skin)

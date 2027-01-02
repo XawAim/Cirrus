@@ -34,6 +34,7 @@ local settings = {
 	gold = weapons[1].Camo == "FullGold",
 	open = false,
 	independent = false,
+	wrist = 1,
 	controls = { RunMode = 0, HoldCrouch = 0, LowExit = 0, ToggleAim = 0, ManualReloadOnly = 0 } :: { [string]: number },
 	controlsChanged = Instance.new("BindableEvent"),
 	preview = "",
