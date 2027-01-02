@@ -90,20 +90,22 @@ end
 for i, meters in cfg.Distances do
 	lane(i, meters, false)
 end
-local moving = lane(#cfg.Distances + 1, 10, true)
-local home = moving:GetPivot()
-for i, material in
-	{ Enum.Material.Glass, Enum.Material.Wood, Enum.Material.Metal, Enum.Material.Brick, Enum.Material.Concrete }
-do
-	local sample = block(range, material.Name, v(4 - i * 5, 2, 26), v(4, 4, 0.5), steel, true)
-	sample.Material = material
-	label(sample, material.Name, Enum.NormalId.Front)
+local moving = {}
+for i, meters in { 10, 15, 25 } do
+	local model = lane(#cfg.Distances + i, meters, true)
+	if i > 1 then
+		model.Name = `Moving{i}`
+	end
+	table.insert(moving, { model = model, home = model:GetPivot(), rate = 0.9 + (i - 1) * 0.7 })
 end
-local entry = block(range, "Entry", v(9, 2, 2), v(7, 2, 0.3), ink, false)
-label(entry, "← ТИР   /   M4A1", Enum.NormalId.Back)
+require(script.Parent.TrainingSite)(range, origin - cfg.RangeStart, function(name: string, pos: Vector3)
+	return target(name, pos - cfg.RangeStart)
+end)
 range.Parent = workspace
 run:BindToSimulation(function(dt)
-	local phase = ((moving:GetAttribute("Phase") or 0) + dt * 1.6) % (2 * math.pi)
-	moving:SetAttribute("Phase", phase)
-	moving:PivotTo(home + Vector3.xAxis * (3.5 * math.sin(phase)))
+	for _, track in moving do
+		local phase = ((track.model:GetAttribute("Phase") or 0) + dt * track.rate) % (2 * math.pi)
+		track.model:SetAttribute("Phase", phase)
+		track.model:PivotTo(track.home + Vector3.xAxis * (3.5 * math.sin(phase)))
+	end
 end)

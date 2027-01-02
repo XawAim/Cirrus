@@ -64,7 +64,12 @@ local function board(x: number, z: number, title: string, color: Color3)
 	label(sign, Enum.NormalId.Right, title, white)
 end
 local welcome = part("Directory", 0, 4, -18, 19, 5, 0.45, dark)
-label(welcome, Enum.NormalId.Back, "CIRRUS   /   ПОЛИГОН   →\n01–06   •   ДВИЖЕНИЕ", white)
+label(
+	welcome,
+	Enum.NormalId.Back,
+	"CIRRUS   /   TRAINING\n← 01–04  ТИР     07  ДВИЖЕНИЕ →\n↓ 05  УПОРЫ    06  ДОМ    08  ЗАБЕГ",
+	white
+)
 part("Header", 0, 6.6, -18, 19, 0.2, 0.5, orange, false)
 for _, x in { -8, 8 } do
 	part("Leg", x, 0.8, -18, 0.5, 1.6, 0.5, steel)

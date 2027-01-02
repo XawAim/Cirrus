@@ -19,7 +19,7 @@ return table.freeze({
 		DiamondPlate = 25,
 		Brick = 35,
 	}),
-	Distances = table.freeze({ 5, 10, 20, 30, 50, 75, 100 }),
+	Distances = table.freeze({ 5, 10, 15, 20, 25, 30, 50, 75, 100 }),
 	RangeStart = Vector3.new(-20, 0, -12),
 	LaneWidth = 13,
 })
