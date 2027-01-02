@@ -36,25 +36,11 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		warn(`[Cirrus] {id}: ожидалась Model`)
 		return nil
 	end
-	local model = template:Clone()
-	-- У исходного корпуса целик отдельный. Импорт нужен только для хода рукоятки.
-	if id == "M4A1" and template.Parent then
-		local variant = template.Parent:FindFirstChild("M4A1_ChargingHandle")
-		local handle = variant and variant:FindFirstChild("M4A1_Mike4_ChargingHandle_Mesh", true)
-		if
-			variant
-			and variant:IsA("Model")
-			and handle
-			and handle:IsA("MeshPart")
-			and not model:FindFirstChild(handle.Name, true)
-		then
-			local moving = handle:Clone()
-			moving.CFrame = model:GetPivot() * variant:GetPivot():ToObjectSpace(handle.CFrame)
-			moving.Transparency = 1
-
-			moving.Parent = model
-		end
+	local source = template
+	if id == "M4A1" then
+		source = require(script.Parent.M4A1Assembly) or template
 	end
+	local model = source:Clone()
 	local setGold: (boolean) -> () = function(_enabled: boolean) end
 	if id == "M4A1" then
 		setGold = applyGold(model, storage:WaitForChild("M4A1FullGold", 5))

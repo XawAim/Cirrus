@@ -17,6 +17,11 @@ return table.freeze({
 	ModelPath = { "Assets", "Weapons", "M4A1", "M4A1_Mike4" },
 	Camo = "FullGold",
 	Length = 3.65,
+	Receiver = {
+		Mesh = "rbxassetid://89635862974722",
+		Size = Vector3.new(0.24465728, 0.18982309, 0.06464031),
+		Center = Vector3.new(0.07000208, 0.01522435, -0.00966692),
+	},
 	-- Локальные оси шарниров и высота линии прицеливания до масштабирования.
 	SightHinges = {
 		M4A1_Mike4_Barrel_Mesh3 = Vector3.new(-0.29186, 0.1058, -0.0014),

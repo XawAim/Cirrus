@@ -19,7 +19,7 @@ return function(model: Model, folder: Instance?): (boolean) -> ()
 	local complete = true
 	local merged = model:GetAttribute("MergedReceiver") == true
 	for name, label in materials do
-		if merged and name:match("_Frame_Mesh[234]$") then
+		if merged and name:match("_Frame_Mesh[234]$") and not model:FindFirstChild(name, true) then
 			continue
 		end
 		local part = model:FindFirstChild(name, true)
