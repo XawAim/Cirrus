@@ -13,11 +13,14 @@ local history = require(script.Parent.HitHistory)
 local events = require(script.Parent.ShotEvents)
 local tracks: history.Tracks = {}
 local clock = 0
+local training = require(script.Parent.Training)
 local stepSeconds = 0
 local ping: { [Player]: number } = {}
 local resistance: { [string]: number } = cfg.Resistance
 type Weapon = typeof(loadout[1])
 type Shot = {
+	series: number?,
+	counted: boolean,
 	tracer: boolean,
 	heard: { [Model]: boolean },
 	player: Player,
@@ -70,6 +73,20 @@ local function apply(shot: Shot, target: Instance, zone: string, meters: number,
 		return
 	end
 	local remaining = math.max(0, hp - amount)
+	if dummy and shot.series then
+		training.hit(
+			root,
+			target,
+			shot.series,
+			not shot.counted,
+			clock,
+			hp == cfg.MaxHealth,
+			remaining == 0,
+			amount,
+			zone
+		)
+		shot.counted = true
+	end
 	target:SetAttribute("Health", remaining)
 	target:SetAttribute("AfterHit", remaining)
 	target:SetAttribute("SinceDamage", 0)
@@ -153,6 +170,9 @@ local function trace(shot: Shot, segment: Vector3, meters: number): Vector3?
 			events.impact(shot.position + segment.Unit * distance, -segment.Unit, "Body")
 		elseif hit and not past then
 			events.impact(hit.Position, hit.Normal, hit.Material.Name)
+			if shot.series and hit.Instance.Name == "Pattern" then
+				training.mark(shot.root, hit.Position)
+			end
 		end
 		if shot.passed >= cfg.MaxPenetrations then
 			return shot.position + segment.Unit * distance
@@ -230,6 +250,8 @@ local function launch(
 		params.FilterDescendantsInstances = filter
 	end
 	local shot: Shot = {
+		series = if run:IsStudio() then training.fire(root) else nil,
+		counted = false,
 		heard = {},
 		tracer = events.fire(player, character, rifle.Id, rifle.TracerEvery, origin, direction),
 		rewindAt = if delay > 0 then clock - delay else nil,
@@ -308,6 +330,7 @@ function Combat.start()
 		task.spawn(function()
 			local range = workspace:WaitForChild("CirrusShootingRange", 15)
 			if range then
+				training.connect(range)
 				for _, model in range:GetChildren() do
 					if model:GetAttribute("RangeTarget") then
 						table.insert(targets, model)
