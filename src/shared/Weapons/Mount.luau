@@ -17,12 +17,12 @@ function Mount.wall(character: Model, view: CFrame, kind: number): number
 end
 
 -- Проверяем свободную линию прицела, затем верх укрытия и края с обеих сторон.
-function Mount.support(character: Model, anchor: CFrame, locked: string?): string?
+function Mount.support(character: Model, anchor: CFrame, locked: string?): (string?, Vector3?)
 	params.FilterDescendantsInstances = { character }
 	local origin = anchor.Position
 	local forward = anchor.LookVector * cfg.Reach
 	if workspace:Raycast(origin, forward, params) then
-		return nil
+		return nil, nil
 	end
 	local function solid(hit: RaycastResult?): boolean
 		if not hit then
@@ -40,13 +40,13 @@ function Mount.support(character: Model, anchor: CFrame, locked: string?): strin
 		if face then
 			local top = workspace:Raycast(origin + flat * (face.Distance + 0.02), -Vector3.yAxis * cfg.Below, params)
 			if top and top.Normal.Y > 0.85 and solid(top) then
-				return "Top"
+				return "Top", top.Position
 			end
 		end
 		for _, depth in { 0.25, 0.45, 0.72, 1 } do
 			local hit = workspace:Raycast(origin + flat * cfg.Reach * depth, -Vector3.yAxis * cfg.Below, params)
 			if hit and hit.Normal.Y > 0.85 and solid(hit) then
-				return "Top"
+				return "Top", hit.Position
 			end
 		end
 	end
@@ -61,10 +61,10 @@ function Mount.support(character: Model, anchor: CFrame, locked: string?): strin
 			or workspace:Raycast(origin, forward + delta, params)
 			or workspace:Raycast(origin + forward * 0.5, delta, params)
 		if hit and math.abs(hit.Normal.Y) < 0.2 and solid(hit) then
-			return side
+			return side, hit.Position
 		end
 	end
-	return nil
+	return nil, nil
 end
 
 function Mount.limit(anchor: CFrame, view: CFrame): CFrame
@@ -83,6 +83,8 @@ function Mount.clear(root: BasePart)
 	if root:GetAttribute("MountAnchor") then
 		root:SetAttribute("MountAnchor", nil)
 		root:SetAttribute("MountSide", nil)
+		root:SetAttribute("MountRest", nil)
+		root:SetAttribute("MountOrigin", nil)
 	end
 end
 
@@ -104,7 +106,7 @@ function Mount.step(character: Model, root: BasePart, view: CFrame, tap: boolean
 	end
 	if anchor then
 		if
-			(anchor.Position - view.Position).Magnitude > cfg.MaxDrift
+			(root.Position - (root:GetAttribute("MountOrigin") or root.Position)).Magnitude > cfg.MaxDrift
 			or (Mount.limit(anchor, view).LookVector - view.LookVector).Magnitude > 0.01
 			or not Mount.support(character, anchor, root:GetAttribute("MountSide"))
 		then
@@ -112,8 +114,10 @@ function Mount.step(character: Model, root: BasePart, view: CFrame, tap: boolean
 		end
 		return
 	end
-	local side = Mount.support(character, view, nil)
+	local side, point = Mount.support(character, view, nil)
 	if side then
+		root:SetAttribute("MountOrigin", root.Position)
+		root:SetAttribute("MountRest", point)
 		root:SetAttribute("MountSide", side)
 		root:SetAttribute("MountAnchor", view)
 	end

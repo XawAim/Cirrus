@@ -7,6 +7,7 @@ local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local shared = storage:WaitForChild("Shared")
 local mount = require(shared.Weapons.Mount)
 local mountConfig = require(shared.Config.Mount)
+local MountPose = require(script.Parent.MountPose)
 local wall = 0
 local inspect = require(script.Parent.InspectMotion)
 local inspection = CFrame.identity
@@ -202,9 +203,10 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	pull = math.max(pull, check * 0.8)
 	local remainingInspect = if settings.open then 0 else h:GetAttribute("InspectLeft") or 0
 	inspection = inspection:Lerp(inspect(remainingInspect, slot == 2), 1 - math.exp(-dt * 32))
-	local target = if settings.open then 0 else mount.wall(c, camera.CFrame, slot)
+	local target = if settings.open or mounted then 0 else mount.wall(c, camera.CFrame, slot)
 	wall += (target - wall) * (1 - math.exp(-mountConfig.WallSpeed * dt))
-	local weapon = CFrame.new(0, -0.25 * wall, 0.32 * wall)
+	local weapon = MountPose.weapon
+		* CFrame.new(0, -0.25 * wall, 0.32 * wall)
 		* CFrame.Angles(wall * mountConfig.WallPitch, 0, 0)
 		* CFrame.Angles(lag.X * weight * stability, lag.Y * weight * stability, 0)
 		* offset

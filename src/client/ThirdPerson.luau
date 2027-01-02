@@ -3,6 +3,8 @@ local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local players = game:GetService("Players")
 local run = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local MountPose = require(script.Parent.MountPose)
+local mountConfig = require(shared.Config.Mount)
 local handling = require(shared.Config.Handling)
 local inspect = require(script.Parent.InspectMotion)
 local loadout = require(shared.Weapons.Loadout)
@@ -85,6 +87,41 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 	local grip = axes * CFrame.new(-rig.right)
 	local phase, kick, reach, drop, pull = 0, 0, 0, 0, 0
 	local removed = false
+	local stepPose = MountPose.new()
+	local waist = character:FindFirstChild("Waist", true)
+	local lean = 0
+	-- Поворот крепления сохраняет движение, которое Animator задаёт через Transform.
+	local attachment: Attachment? = nil
+	local rest = CFrame.identity
+	local function restore()
+		if attachment and attachment.Parent then
+			attachment.CFrame = rest
+		end
+		attachment = nil
+	end
+	local function tilt()
+		if lean == 0 then
+			if attachment then
+				restore()
+			end
+			return
+		end
+		if not waist or not waist.Parent then
+			waist = character:FindFirstChild("Waist", true)
+		end
+		if waist and waist:IsA("AnimationConstraint") then
+			local joint = waist.Attachment0
+			if not joint then
+				return
+			end
+			if attachment ~= joint then
+				restore()
+				attachment = joint
+				rest = joint.CFrame
+			end
+			joint.CFrame = rest * CFrame.Angles(0, 0, lean * mountConfig.BodyRoll)
+		end
+	end
 	local function update(dt: number)
 		local state = character:GetAttribute("MovementStance") or "Idle"
 		local aim = root:GetAttribute("AimProgress") or 0
@@ -104,7 +141,12 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		local blend = 1 - math.exp(-18 * dt)
 		base = base:Lerp(desired, blend)
 		local sway = math.sin(phase) * (if sprint then 0.09 else 0.014) * (1 - aim)
-		transform = base
+		local weight = stepPose(root:GetAttribute("MountSide"), dt)
+		lean = weight.X
+		tilt()
+		transform = CFrame.new(-lean * mountConfig.Lean, -0.12 * weight.Y, -0.12 * weight.Y)
+			* CFrame.Angles(0, 0, lean * mountConfig.WeaponRoll)
+			* base
 			* CFrame.new(0, sway - draw * 0.44, 0.14 * kick + draw * 0.2)
 			* CFrame.Angles(0.14 * kick - draw * 0.95, 0, draw * 0.45 + sway)
 		kick *= math.exp(-26 * dt)
@@ -162,6 +204,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 				and h.Parent == character
 		end,
 		dispose = function()
+			restore()
 			for _, side in { left, right } do
 				side.ik:Destroy()
 				side.target:Destroy()

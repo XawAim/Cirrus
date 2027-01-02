@@ -13,6 +13,7 @@ local config = require(
 local localPlayer = Players.LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local recoil = require(script.Parent:WaitForChild("Recoil"))
+local MountPose = require(script.Parent.MountPose)
 local Mount = require(game:GetService("ReplicatedStorage").Shared.Weapons.Mount)
 local Aim = require(game:GetService("ReplicatedStorage").Shared.Weapons.Aim)
 -- Измеряем только поворот штатной камеры, до наклона, отдачи и тряски.
@@ -151,5 +152,7 @@ RunService:BindToRenderStep("CirrusEyes", Enum.RenderPriority.Camera.Value + 1, 
 	-- Крен вокруг линии взгляда сохраняет позицию камеры и направление прицела.
 	landingPhase = math.min(1, landingPhase + dt / config.LandingTime)
 	local shake = impact * math.sin(landingPhase * 2 * math.pi) * (1 - landingPhase)
+	camera.CFrame =
+		MountPose.camera(root, camera.CFrame, dt, not settings.open and camera.CameraType ~= Enum.CameraType.Scriptable)
 	camera.CFrame *= CFrame.Angles(0, 0, roll + shake + shotAudio.roll())
 end)

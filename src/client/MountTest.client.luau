@@ -8,6 +8,54 @@ if not player:GetAttribute("MountTestSlot") then
 	player:GetAttributeChangedSignal("MountTestSlot"):Wait()
 end
 local slot = player:GetAttribute("MountTestSlot")
+task.spawn(function()
+	local event = game.ReplicatedStorage:WaitForChild("MountObservation") :: RemoteEvent
+	local name = if slot == 1 then "M19_ThirdPerson" else "M4A1_ThirdPerson"
+	local status = "no peer"
+	local deadline = os.clock() + 14
+	while os.clock() < deadline do
+		task.wait(0.08)
+		for _, other in game.Players:GetPlayers() do
+			if other == player or not other.Character then
+				continue
+			end
+			local c = other.Character
+			local base = c:FindFirstChild("HumanoidRootPart")
+			local torso = c:FindFirstChild("UpperTorso")
+			local gun = workspace:FindFirstChild(name)
+			if base and not status:find("angles") then
+				status = `{base:GetAttribute("MountSide")} {torso} {gun} {base:GetAttribute("WeaponSlot")}`
+			end
+			if
+				not base
+				or not base:IsA("BasePart")
+				or not torso
+				or not torso:IsA("BasePart")
+				or not gun
+				or not gun:IsA("Model")
+			then
+				continue
+			end
+			local side = base:GetAttribute("MountSide")
+			if side ~= "Right" and side ~= "Left" then
+				continue
+			end
+			local function roll(cf: CFrame): number
+				local up = base.CFrame:VectorToObjectSpace(cf.UpVector)
+				return math.deg(math.atan2(-up.X, up.Y))
+			end
+			local body, weapon = roll(torso.CFrame), roll(gun:GetPivot())
+			local waist = c:FindFirstChild("Waist", true)
+			local joint = if waist and waist:IsA("AnimationConstraint") then waist.Attachment0 else nil
+			status = `angles {side} {body} {weapon} {joint and joint.Parent} {joint and joint.Orientation.Z}`
+			if math.abs(weapon) > 14 and math.abs(body) > 5 then
+				event:FireServer(body, weapon)
+				return
+			end
+		end
+	end
+	event:FireServer(0, 0, status)
+end)
 local context = player:WaitForChild("PlayContext")
 local character = player.Character or player.CharacterAdded:Wait()
 local root = character:WaitForChild("HumanoidRootPart") :: BasePart
@@ -54,5 +102,5 @@ repeat
 until player:GetAttribute("MountEdge")
 task.wait(0.5)
 tap("Mount")
-task.wait(0.65)
+task.wait(1.15)
 tap(if slot == 1 then "Reload" else "Fire")

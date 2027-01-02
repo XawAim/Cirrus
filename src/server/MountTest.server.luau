@@ -9,6 +9,22 @@ if service:GetTestArgs() ~= "CirrusMount" then
 end
 local players = game:GetService("Players")
 local results = {}
+local diagnostics: { [number]: string } = {}
+local observed: { [number]: { number } } = {}
+local event = Instance.new("RemoteEvent")
+event.Name = "MountObservation"
+event.OnServerEvent:Connect(function(player: Player, body: any, weapon: any, status: any)
+	local slot = player:GetAttribute("MountTestSlot")
+	if not slot or observed[slot] or typeof(body) ~= "number" or typeof(weapon) ~= "number" then
+		return
+	end
+	diagnostics[slot] = if typeof(status) == "string" then status:sub(1, 120) else `{body} {weapon}`
+	local sign = if slot == 1 then 1 else -1
+	if body * sign > 5 and body * sign < 25 and math.abs(weapon * sign - 15) < 2 then
+		observed[slot] = { body, weapon }
+	end
+end)
+event.Parent = game.ReplicatedStorage
 local deadline = os.clock() + 85
 local function part(size: Vector3, pos: Vector3)
 	local p = Instance.new("Part")
@@ -100,13 +116,16 @@ for i, p in players:GetPlayers() do
 end
 repeat
 	task.wait(0.2)
-until (results[1] and results[2] and results[1].passed and results[2].passed) or os.clock() > deadline
+until (results[1] and results[2] and results[1].passed and results[2].passed and observed[1] and observed[2])
+	or os.clock() > deadline
 local check = Instance.new("Model")
 local view = CFrame.new(0, 200, 0)
 part(Vector3.new(3, 5, 1), view.Position + Vector3.new(0, 0, -2.5))
 local x, y = mount.limit(view, view * CFrame.fromOrientation(1, 1, 0)):ToOrientation()
 service:EndTest(game.HttpService:JSONEncode({
 	clients = results,
+	observed = observed,
+	diagnostics = diagnostics,
 	angles = { math.deg(x), math.deg(y) },
 	wall = { mount.wall(check, view, 1), mount.wall(check, view, 2) },
 }))
