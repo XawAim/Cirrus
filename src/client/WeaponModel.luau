@@ -32,6 +32,7 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		end
 		template = child
 	end
+	local original = template
 	if id == "M4A1" and template.Parent then
 		local variant = template.Parent:FindFirstChild("M4A1_ChargingHandle")
 		if variant and variant:IsA("Model") then
@@ -48,6 +49,15 @@ function WeaponModel.create(id: string, cfg: View, factor: number): Rig?
 		return nil
 	end
 	local model = template:Clone()
+	-- В импорте с рукояткой целик объединён с корпусом. Берём отдельную деталь до окраски и поворота шарниров.
+	if original ~= template and original:IsA("Model") then
+		local rear = original:FindFirstChild("M4A1_Mike4_Frame_Mesh3", true)
+		if rear and rear:IsA("MeshPart") and not model:FindFirstChild(rear.Name, true) then
+			local sight = rear:Clone()
+			sight.CFrame = model:GetPivot() * original:GetPivot():ToObjectSpace(rear.CFrame)
+			sight.Parent = model
+		end
+	end
 	local setGold: (boolean) -> () = function(_enabled: boolean) end
 	if id == "M4A1" then
 		setGold = applyGold(model, storage:WaitForChild("M4A1FullGold", 5))

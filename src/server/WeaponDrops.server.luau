@@ -17,7 +17,7 @@ local states: { [Player]: { root: BasePart, dead: boolean, held: number, locked:
 players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
 end)
-local function drop(item: Item, at: Vector3)
+local function drop(item: Item, at: Vector3, practice: boolean?)
 	local marker = Instance.new("Part")
 	marker.Name = loadout[item.WeaponKind].Id
 	marker.Anchored = true
@@ -30,11 +30,38 @@ local function drop(item: Item, at: Vector3)
 	marker:SetAttribute("WeaponKind", item.WeaponKind)
 	marker:SetAttribute("Gold", item.Gold)
 	items[marker] = item
+	if practice then
+		marker:SetAttribute("Practice", true)
+	end
 	marker.Parent = folder
+	if practice then
+		return
+	end
 	task.delay(cfg.Lifetime, function()
 		if items[marker] then
 			items[marker] = nil
 			marker:Destroy()
+		end
+	end)
+end
+-- Два места для обмена сохраняются до Stop, даже после нескольких подборов.
+if run:IsStudio() then
+	task.spawn(function()
+		local pad = workspace:WaitForChild("SpawnLocation") :: BasePart
+		for kind, x in { -2.5, 2.5 } do
+			local def = loadout[kind]
+			local at = pad.CFrame:PointToWorldSpace(Vector3.new(x, pad.Size.Y / 2 + 0.22, -4))
+			drop({
+				WeaponKind = kind,
+				Magazine = def.MagazineSize,
+				Reserve = def.StartingReserve,
+				FireMode = 1,
+				ReloadStage = "Ready",
+				NeedsBolt = false,
+				AutoReloadPaused = false,
+				Gold = true,
+				Mods = "",
+			}, at, true)
 		end
 	end)
 end
@@ -105,7 +132,7 @@ local function step(player: Player, dt: number)
 	h:SetAttribute("InspectLeft", 0)
 	c:SetAttribute("QueuedShot", false)
 	c:SetAttribute("Aiming", false)
-	task.defer(drop, old, at)
+	task.defer(drop, old, at, part:GetAttribute("Practice") == true)
 end
 run:BindToSimulation(function(dt)
 	for _, player in players:GetPlayers() do
