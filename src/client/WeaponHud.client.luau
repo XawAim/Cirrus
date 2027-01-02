@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local player = game:GetService("Players").LocalPlayer
 local loadout = require(game:GetService("ReplicatedStorage").Shared.Weapons.Loadout)
 local studio = game:GetService("RunService"):IsStudio()
@@ -60,7 +61,7 @@ local function setup(character: Model)
 		if character ~= player.Character then
 			return
 		end
-		local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
+		local rifle = loadout[Slots.kind(root)]
 		local mag = root:GetAttribute("Magazine") or rifle.MagazineSize
 		local reserve = root:GetAttribute("Reserve") or rifle.StartingReserve
 		local mode = rifle.Modes[root:GetAttribute("FireMode") or 1] or rifle.Modes[1]
@@ -76,7 +77,9 @@ local function setup(character: Model)
 			else string.upper(mode)
 		status.Text = `{rifle.Id}    •    {action}`
 	end
-	for _, name in { "Magazine", "Reserve", "FireMode", "ReloadLeft", "ReloadStage", "WeaponSlot", "EquipLeft" } do
+	for _, name in
+		{ "Magazine", "Reserve", "FireMode", "ReloadLeft", "ReloadStage", "WeaponSlot", "WeaponKind", "EquipLeft" }
+	do
 		root:GetAttributeChangedSignal(name):Connect(update)
 	end
 	if tuning then

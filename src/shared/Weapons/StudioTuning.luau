@@ -125,12 +125,12 @@ function tuning.reset(slot: number): (boolean, string?)
 end
 
 -- При смене ёмкости или запаса перевыдаём только этот слот при его активации.
-function tuning.syncAmmo(root: BasePart, slot: number, humanoid: Humanoid)
+function tuning.syncAmmo(root: BasePart, slot: number, humanoid: Humanoid, position: number)
 	local version = ammo[slot]
 	if version == 0 then
 		return
 	end
-	local key = if slot == 1 then "TuningAmmo1" else "TuningAmmo2"
+	local key = `TuningAmmo{position}_{slot}`
 	if (humanoid:GetAttribute(key) or 0) >= version then
 		return
 	end

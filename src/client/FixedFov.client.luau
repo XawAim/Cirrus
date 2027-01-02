@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local player = game:GetService("Players").LocalPlayer
 local run = game:GetService("RunService")
 local weapons = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Weapons")
@@ -30,7 +31,7 @@ run:BindToRenderStep("CirrusAimView", Enum.RenderPriority.Camera.Value - 2, func
 		previousRoot, drawFov, settings.viewAim = nil, nil, 0
 		return
 	end
-	local slot = if settings.open then settings.slot else root:GetAttribute("WeaponSlot") or 1
+	local slot = if settings.open then settings.slot else Slots.kind(root)
 	local rifle = loadout[slot]
 	local equip = root:GetAttribute("EquipLeft") or 0
 	if previousRoot ~= root then

@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local players = game:GetService("Players")
 local run = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -201,7 +202,7 @@ run.PreAnimation:Connect(function(dt)
 			clear(player)
 			continue
 		end
-		local slot = root:GetAttribute("WeaponSlot") or 1
+		local slot = Slots.kind(root)
 		local actor = active[player]
 		if
 			actor and (actor.character ~= character or actor.root ~= root or actor.slot ~= slot or not actor.valid())

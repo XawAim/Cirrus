@@ -51,7 +51,7 @@ local function pressed(c: Model, context: Instance, name: string): boolean
 end
 
 local function updateAccuracy(root: BasePart, stance: string, aim: boolean, dt: number)
-	local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
+	local rifle = loadout[Slots.kind(root)]
 	local cfg = rifle.Accuracy
 	local ads = Aim.progress(rifle.Aim, root:GetAttribute("AimProgress") or 0, aim, stance, dt)
 	local age = math.min(1, (root:GetAttribute("ShotAge") or 1) + dt)
@@ -62,7 +62,7 @@ local function updateAccuracy(root: BasePart, stance: string, aim: boolean, dt: 
 end
 
 local function recordShot(root: BasePart, stance: string, seed: number)
-	local cfg = loadout[root:GetAttribute("WeaponSlot") or 1].Accuracy
+	local cfg = loadout[Slots.kind(root)].Accuracy
 	local reset = root:GetAttribute("ShotAge") >= cfg.ResetDelay
 	local index = if reset then 1 else (root:GetAttribute("Burst") or 0) + 1
 	local total = if reset then Vector2.zero else root:GetAttribute("BurstKick") or Vector2.zero
@@ -144,9 +144,10 @@ local function stepPlayer(player: Player, dt: number)
 		character:SetAttribute("QueuedShot", false)
 		character:SetAttribute("Aiming", false)
 	end
-	local rifle = loadout[slot]
+	local kind = Slots.kind(root)
+	local rifle = loadout[kind]
 	if tuning then
-		tuning.syncAmmo(root, slot, humanoid)
+		tuning.syncAmmo(root, kind, humanoid, slot)
 	end
 	local toggle = isActionPressed(context, "ToggleAim")
 	local modeChanged = toggle ~= (root:GetAttribute("ToggleAim") == true)

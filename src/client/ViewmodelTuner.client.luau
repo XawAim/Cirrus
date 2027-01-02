@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local run = game:GetService("RunService")
 if not run:IsStudio() then
 	return
@@ -294,7 +295,7 @@ local function switch()
 	settings.open = not settings.open
 	if settings.open then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		settings.slot = (root and root:GetAttribute("WeaponSlot")) or 1
+		settings.slot = if root then Slots.kind(root) else 1
 		run:BindToRenderStep("CirrusTunerCursor", Enum.RenderPriority.Last.Value, function()
 			input.MouseBehavior = Enum.MouseBehavior.Default
 		end)

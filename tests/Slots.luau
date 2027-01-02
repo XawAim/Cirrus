@@ -73,3 +73,29 @@ for _ = 1, 60 do
 end
 assert(shots == 7, "400 RPM cap")
 print("Slots: OK")
+
+local a = slots.capture(root, loadout)
+a.WeaponKind = 1
+a.Magazine = 7
+a.Reserve = 13
+a.Gold = false
+a.Mods = "optic"
+a.ReloadStage = "MagIn"
+a.NeedsBolt = true
+slots.equip(root, a, 0)
+stored.StoredWeaponKind = 1
+stored.StoredMagazine = 22
+stored.StoredGold = true
+local position = data.WeaponSlot
+assert(slots.switch(root, loadout, 3 - position, storage))
+assert(slots.kind(root) == 1 and data.Magazine == 22 and data.Gold and data.EquipLeft == 0.36)
+data.EquipLeft = 0
+assert(slots.switch(root, loadout, position, storage))
+assert(
+	data.Magazine == 7
+		and data.Reserve == 13
+		and data.Mods == "optic"
+		and not data.Gold
+		and data.NeedsBolt
+		and data.ReloadStage == "MagIn"
+)

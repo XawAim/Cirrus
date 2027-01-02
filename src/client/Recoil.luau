@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 -- Поворот после штатной камеры: её следующий шаг уже видит последний толчок.
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local loadout = require(shared.Weapons.Loadout)
@@ -19,7 +20,7 @@ end
 
 function Recoil.apply(camera: Camera, root: BasePart, shots: number, dt: number)
 	local slot = root:GetAttribute("WeaponSlot") or 1
-	local cfg = loadout[slot].Accuracy
+	local cfg = loadout[Slots.kind(root)].Accuracy
 	if root ~= owner or slot ~= activeSlot then
 		activeSlot = slot
 		owner = root

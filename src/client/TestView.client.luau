@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local storage = game:GetService("ReplicatedStorage")
 local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
@@ -39,6 +40,7 @@ settings.changed.Event:Connect(function()
 	end
 end)
 local active = 1
+local position = 1
 local pose = settings.profiles[1].poses.Hip
 local tacBlend = 0
 local previousView: CFrame? = nil
@@ -72,13 +74,15 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	local c = player.Character
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	local root = c and c:FindFirstChild("HumanoidRootPart")
-	local slot = if settings.open then settings.slot else (root and root:GetAttribute("WeaponSlot")) or 1
+	local slot = if settings.open then settings.slot else if root then Slots.kind(root) else 1
 	local rig = views[slot]
 	local cfg = configs[slot]
 	local rifle = loadout[slot]
 	local poses = settings.profiles[slot].poses
 	local values = settings.profiles[slot].values
-	if slot ~= active then
+	local current = if root then root:GetAttribute("WeaponSlot") or 1 else 1
+	if slot ~= active or current ~= position then
+		position = current
 		if views[active] then
 			reloads[active].reset()
 			actions[active].reset()

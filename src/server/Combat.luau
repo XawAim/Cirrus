@@ -1,4 +1,5 @@
 --!strict
+local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 -- Вызов только из серверной симуляции после списания патрона.
 local players = game:GetService("Players")
 local run = game:GetService("RunService")
@@ -272,7 +273,7 @@ if run:IsStudio() and game:GetService("StudioTestService"):GetTestArgs() == "Cir
 end
 
 function Combat.shoot(player: Player, character: Model, root: BasePart)
-	local rifle = loadout[root:GetAttribute("WeaponSlot") or 1]
+	local rifle = loadout[Slots.kind(root)]
 	local view = player:GetCameraState().CFrame
 	local direction = view.LookVector
 	local offset = view.Position - root.Position

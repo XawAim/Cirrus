@@ -6,6 +6,39 @@ type Attributes = {
 	read SetAttribute: (any, string, any) -> (),
 }
 
+function Slots.kind(root: Attributes): number
+	return root:GetAttribute("WeaponKind") or root:GetAttribute("WeaponSlot") or 1
+end
+
+-- Снимок одного экземпляра. При обмене частичная стадия начинается заново.
+function Slots.capture(root: Attributes, loadout: { read [number]: Definition })
+	local kind = Slots.kind(root)
+	local def = loadout[kind]
+	return {
+		WeaponKind = kind,
+		Magazine = root:GetAttribute("Magazine") or def.MagazineSize,
+		Reserve = root:GetAttribute("Reserve") or def.StartingReserve,
+		FireMode = root:GetAttribute("FireMode") or 1,
+		ReloadStage = root:GetAttribute("ReloadStage") or "Ready",
+		NeedsBolt = root:GetAttribute("NeedsBolt") == true,
+		AutoReloadPaused = root:GetAttribute("AutoReloadPaused") == true or (root:GetAttribute("ReloadLeft") or 0) > 0,
+		Gold = root:GetAttribute("Gold") ~= false,
+		Mods = root:GetAttribute("Mods") or "",
+	}
+end
+
+function Slots.equip(root: Attributes, item: typeof(Slots.capture(nil :: any, nil :: any)), seconds: number)
+	for k, v in item do
+		root:SetAttribute(k, v)
+	end
+	root:SetAttribute("ReloadLeft", 0)
+	root:SetAttribute("EquipLeft", seconds)
+	root:SetAttribute("AimProgress", 0)
+	root:SetAttribute("ShotAge", 1)
+	root:SetAttribute("Burst", 0)
+	root:SetAttribute("Bloom", 0)
+end
+
 function Slots.select(current: number, primary: boolean, secondary: boolean, swap: boolean): number
 	if primary and secondary then
 		return current
@@ -31,29 +64,31 @@ function Slots.switch(
 	if requested == current or not loadout[requested] or (root:GetAttribute("EquipLeft") or 0) > 0 then
 		return false
 	end
-	local function swap(key: string, initial: number | boolean | string, fallback: number | boolean | string)
-		local old = root:GetAttribute(key)
+	local outgoing = Slots.capture(root, loadout)
+	local kind = storage:GetAttribute("StoredWeaponKind") or requested
+	local nextWeapon = loadout[kind]
+	if not nextWeapon then
+		return false
+	end
+	local incoming = {
+		WeaponKind = kind,
+		Magazine = nextWeapon.MagazineSize,
+		Reserve = nextWeapon.StartingReserve,
+		FireMode = 1,
+		ReloadStage = "Ready",
+		NeedsBolt = false,
+		AutoReloadPaused = false,
+		Gold = true,
+		Mods = "",
+	}
+	for key, value in outgoing do
 		local stored = storage:GetAttribute("Stored" .. key)
-		storage:SetAttribute("Stored" .. key, if old == nil then initial else old)
-		root:SetAttribute(key, if stored == nil then fallback else stored)
+		if stored ~= nil then
+			(incoming :: any)[key] = stored
+		end
+		storage:SetAttribute("Stored" .. key, value)
 	end
-	local previous, nextWeapon = loadout[current], loadout[requested]
-	swap("Magazine", previous.MagazineSize, nextWeapon.MagazineSize)
-	swap("Reserve", previous.StartingReserve, nextWeapon.StartingReserve)
-	swap("FireMode", 1, 1)
-	-- Убирая оружие, сохраняем завершённую стадию, но не частичный таймер.
-	if (root:GetAttribute("ReloadLeft") or 0) > 0 then
-		root:SetAttribute("AutoReloadPaused", true)
-		root:SetAttribute("ReloadLeft", 0)
-	end
-	swap("ReloadStage", "Ready", "Ready")
-	swap("NeedsBolt", false, false)
-	swap("AutoReloadPaused", false, false)
-	root:SetAttribute("EquipLeft", nextWeapon.EquipMs / 1000)
-	root:SetAttribute("AimProgress", 0)
-	root:SetAttribute("ShotAge", 1)
-	root:SetAttribute("Burst", 0)
-	root:SetAttribute("Bloom", 0)
+	Slots.equip(root, incoming, nextWeapon.EquipMs / 1000)
 	root:SetAttribute("WeaponSlot", requested)
 	return true
 end
