@@ -48,7 +48,8 @@
     },
     "StarterPlayer": {
       "$properties": {
-        "CameraMode": "LockFirstPerson"
+        "CameraMode": "LockFirstPerson",
+        "LoadCharacterAppearance": false
       },
       "StarterPlayerScripts": {
         "Client": {

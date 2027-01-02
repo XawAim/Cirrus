@@ -4,38 +4,37 @@
 
 local Players = game:GetService("Players")
 
-local function applyClassicR15Description(character: Model)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid then
-		return
+local operators = require(game:GetService("ReplicatedStorage").Shared.Config.Operators)
+
+-- StarterPlayer.LoadCharacterAppearance выключен до первого спавна. Событие
+-- CharacterAppearanceLoaded в этом режиме может вообще не прийти.
+local function dress(character: Model)
+	local look = operators.Default
+	character:SetAttribute("OperatorId", look.Id)
+	local function paint(part: Instance)
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+			local name = part.Name
+			part.Color = if name == "Head"
+				then (if look.Masked then look.Glove else look.Skin)
+				elseif name:match("Hand$") or name:match("Foot$") then look.Glove
+				elseif name:match("Arm$") then look.Sleeve
+				else look.Uniform
+		elseif part:IsA("Decal") and part.Parent == character:FindFirstChild("Head") and look.Masked then
+			part.Transparency = 1
+		end
 	end
-
-	local description = humanoid:GetAppliedDescription()
-	-- Нулевой ID возвращает стандартные блочные части вместо пакета игрока.
-	-- R15 сохраняет отдельные суставы локтей и коленей.
-	description.Head = 0
-	description.Torso = 0
-	description.LeftArm = 0
-	description.RightArm = 0
-	description.LeftLeg = 0
-	description.RightLeg = 0
-	description.BodyTypeScale = 0
-	description.ProportionScale = 0
-
-	-- Оставляем обычный размер классического персонажа.
-	description.HeightScale = 1
-	description.WidthScale = 1
-	description.DepthScale = 1
-	description.HeadScale = 1
-
-	humanoid:ApplyDescriptionResetAsync(description)
+	character.DescendantAdded:Connect(paint)
+	for _, item in character:GetDescendants() do
+		paint(item)
+	end
 end
 
 local function setupPlayer(player: Player)
-	player.CharacterAppearanceLoaded:Connect(applyClassicR15Description)
+	player.CanLoadCharacterAppearance = false
+	player.CharacterAdded:Connect(dress)
 
 	if player.Character then
-		applyClassicR15Description(player.Character)
+		dress(player.Character)
 	end
 end
 

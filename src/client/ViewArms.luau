@@ -1,5 +1,6 @@
 --!strict
--- Тестовые руки у камеры. Два жёстких блока на сторону, без кистей.
+local operators = require(game:GetService("ReplicatedStorage").Shared.Config.Operators)
+local player = game:GetService("Players").LocalPlayer
 local ViewArms = {}
 local length = 1.49
 local overlap = 0.09
@@ -27,8 +28,11 @@ local function joint(part: Part, name: string, y: number)
 end
 
 local function arm(model: Model, side: string, sign: number)
-	local upper = block(model, side .. "UpperArm", 0.59, Color3.fromRGB(74, 79, 65))
-	local lower = block(model, side .. "LowerArm", 0.54, Color3.fromRGB(99, 102, 83))
+	local upper = block(model, side .. "UpperArm", 0.59, operators.Default.Sleeve)
+	local lower = block(model, side .. "LowerArm", 0.54, operators.Default.Sleeve)
+	local glove = block(model, side .. "Glove", 0.55, operators.Default.Glove)
+	glove.Size = Vector3.new(0.55, 0.34, 0.55)
+	local previous = operators.Default
 	local half = (length + overlap) / 2
 	joint(upper, "Shoulder", half)
 	joint(upper, "Elbow", half - length)
@@ -38,7 +42,11 @@ local function arm(model: Model, side: string, sign: number)
 	local shoulder = Vector3.new(sign * 0.85, -0.67, 0.38)
 	local bend = Vector3.new(sign * 0.65, -1, 0.12)
 
-	return function(camera: CFrame, grip: Vector3)
+	return function(camera: CFrame, grip: Vector3, look: operators.Outfit)
+		if previous ~= look then
+			previous = look
+			upper.Color, lower.Color, glove.Color = look.Sleeve, look.Sleeve, look.Glove
+		end
 		-- Для двух равных сегментов локоть лежит на серединном перпендикуляре.
 		-- В крайних позах F4 сдвигаем невидимое плечо, сохраняя длину и хват.
 		local delta = grip - shoulder
@@ -55,6 +63,7 @@ local function arm(model: Model, side: string, sign: number)
 		local lowerAxis = (elbow - grip).Unit
 		upper.CFrame = camera * CFrame.fromMatrix(elbow + upperAxis * (length - half), right, upperAxis)
 		lower.CFrame = camera * CFrame.fromMatrix(grip + lowerAxis * half, right, lowerAxis)
+		glove.CFrame = lower.CFrame * CFrame.new(0, -half + 0.165, 0)
 	end
 end
 
@@ -65,8 +74,10 @@ function ViewArms.new()
 	local right = arm(model, "Right", 1)
 	return model,
 		function(camera: CFrame, leftGrip: Vector3, rightGrip: Vector3)
-			left(camera, leftGrip)
-			right(camera, rightGrip)
+			local character = player.Character
+			local look = operators.resolve(character and character:GetAttribute("OperatorId"))
+			left(camera, leftGrip, look)
+			right(camera, rightGrip, look)
 		end
 end
 
