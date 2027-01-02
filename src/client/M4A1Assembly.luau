@@ -15,6 +15,8 @@ local function build(): Model
 	frame:ApplyMesh(part)
 	frame.Size = config.Size
 	frame.CFrame = pivot * CFrame.new(config.Center)
+	local handle = model:FindFirstChild("M4A1_Mike4_ChargingHandle_Mesh", true) :: MeshPart
+	handle.CFrame += pivot.UpVector * config.HandleOffsetY
 	local sight = rear:Clone()
 	sight.CFrame = pivot * original:GetPivot():ToObjectSpace(rear.CFrame)
 	sight.Parent = model
