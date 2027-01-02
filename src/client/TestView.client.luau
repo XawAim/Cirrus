@@ -5,6 +5,7 @@ local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
 local settings = require(script.Parent:WaitForChild("ViewSettings"))
 local shared = storage:WaitForChild("Shared")
+local handling = require(shared.Config.Handling)
 local loadout = require(shared.Weapons.Loadout)
 local WeaponModel = require(script.Parent:WaitForChild("WeaponModel"))
 local ViewReload = require(script.Parent:WaitForChild("ViewReload"))
@@ -160,9 +161,18 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	tacBlend += ((if state == "TacSprint" then 1 else 0) - tacBlend) * blend
 	local aimBlend = ads * ads * (3 - 2 * ads)
 	local offset = pose:Lerp(poses.ADS, aimBlend)
-	local draw = if root and not settings.open then (root:GetAttribute("EquipLeft") or 0) * 1000 / rifle.EquipMs else 0
+	local first = h:GetAttribute("FirstDraw") == true
+	local duration = if first then handling.FirstDraw else rifle.EquipMs / 1000
+	local draw = if root and not settings.open
+		then math.clamp((root:GetAttribute("EquipLeft") or 0) / duration, 0, 1)
+		else 0
+	local check = if first then math.sin(math.pi * math.clamp((0.72 - draw) / 0.5, 0, 1)) ^ 2 else 0
 	if draw > 0 then
-		local t = draw * draw * (3 - 2 * draw)
+		local u = if first then math.clamp((draw - 0.54) / 0.46, 0, 1) else draw
+		local t = u * u * (3 - 2 * u)
+		offset = CFrame.new(-0.12 * check, 0.08 * check, 0.04 * check)
+			* offset
+			* CFrame.Angles(0.08 * check, 0.14 * check, -0.34 * check)
 		offset = CFrame.new(0, -1.4 * t, 0) * offset * CFrame.Angles(-0.6 * t, 0, 0.28 * t)
 	end
 	local stage, remaining, empty = "Ready", 0, false
@@ -181,6 +191,7 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 	end
 	local reload = reloads[slot]
 	local motion, pull = reload.update(dt, rifle.ReloadMs, stage, remaining, empty)
+	pull = math.max(pull, check * 0.8)
 	local weapon = CFrame.Angles(lag.X * weight, lag.Y * weight, 0)
 		* offset
 		* motion
@@ -198,6 +209,9 @@ run:BindToRenderStep("CirrusTestView", Enum.RenderPriority.Camera.Value + 2, fun
 		audio.fire(rifle.Id, camera.CFrame.Position, true)
 	end
 	local left = weapon * rig.left
+	if check > 0 then
+		left = left:Lerp(weapon * rig.right + Vector3.new(-0.08, 0.22, 0.08), math.min(1, check * 2))
+	end
 	-- Сначала отпускаем цевьё, затем ведём предплечье по дуге ниже прицела.
 	-- При обратном переходе возвращаем хват к моменту полного ADS.
 	local tac = tacBlend * (1 - aimBlend)

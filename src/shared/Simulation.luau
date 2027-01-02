@@ -20,6 +20,7 @@ local loadout = require(script.Parent.Weapons.Loadout)
 local tuning = if RunService:IsStudio() and RunService:IsRunning()
 	then require(script.Parent.Weapons.StudioTuning)
 	else nil
+local handling = require(script.Parent.Config.Handling)
 local Slots = require(script.Parent.Weapons.Slots)
 local FireControl = require(script.Parent.Weapons.FireControl)
 local WeaponState = require(script.Parent.Weapons.WeaponState)
@@ -130,15 +131,30 @@ local function stepPlayer(player: Player, dt: number)
 		end
 	end
 	local slot = root:GetAttribute("WeaponSlot") or 1
+	if humanoid:GetAttribute("FirstDraw") == nil then
+		humanoid:SetAttribute("FirstDraw", true)
+		root:SetAttribute("EquipLeft", handling.FirstDraw)
+	elseif humanoid:GetAttribute("FirstDraw") and (root:GetAttribute("EquipLeft") or 0) <= 0 then
+		humanoid:SetAttribute("FirstDraw", false)
+	end
+	if pressed(character, context, "ToggleWheel") then
+		humanoid:SetAttribute("WheelOff", not humanoid:GetAttribute("WheelOff"))
+	end
+	local wheel = context:FindFirstChild("WheelSwap")
+	local scroll = wheel
+		and wheel:IsA("InputAction")
+		and wheel:GetState() ~= 0
+		and not humanoid:GetAttribute("WheelOff")
 	local requested = Slots.select(
 		slot,
 		pressed(character, context, "Primary"),
 		pressed(character, context, "Secondary"),
-		pressed(character, context, "SwapWeapon")
+		pressed(character, context, "SwapWeapon") or scroll == true
 	)
 	local equip = math.max(0, (root:GetAttribute("EquipLeft") or 0) - dt)
 	root:SetAttribute("EquipLeft", equip)
 	if stance ~= "Mantle" and requested ~= slot and Slots.switch(root, loadout, requested, humanoid) then
+		humanoid:SetAttribute("FirstDraw", false)
 		slot = requested
 		equip = root:GetAttribute("EquipLeft")
 		character:SetAttribute("QueuedShot", false)

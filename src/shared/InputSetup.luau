@@ -17,7 +17,7 @@ function InputSetup.createContext(): InputContext
 	for actionName, keys in InputConfig.Actions do
 		local action = Instance.new("InputAction")
 		action.Name = actionName
-		action.Type = Enum.InputActionType.Bool
+		action.Type = if actionName == "WheelSwap" then Enum.InputActionType.Direction1D else Enum.InputActionType.Bool
 		action.Enabled = true
 		action.Parent = context
 
