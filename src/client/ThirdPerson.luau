@@ -3,6 +3,7 @@ local Slots = require(game:GetService("ReplicatedStorage").Shared.Weapons.Slots)
 local players = game:GetService("Players")
 local run = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local handling = require(shared.Config.Handling)
 local inspect = require(script.Parent.InspectMotion)
 local loadout = require(shared.Weapons.Loadout)
 local profiles = require(shared.Config.ThirdPerson)
@@ -89,7 +90,10 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		local aim = root:GetAttribute("AimProgress") or 0
 		local stage = root:GetAttribute("ReloadStage") or "Ready"
 		local reload = root:GetAttribute("ReloadLeft") or 0
-		local draw = math.clamp((root:GetAttribute("EquipLeft") or 0) * 1000 / math.max(1, weapon.EquipMs), 0, 1)
+		local first = h:GetAttribute("FirstDraw") == true
+		local duration = if first then handling.FirstDraw else weapon.EquipMs / 1000
+		local draw = math.clamp((root:GetAttribute("EquipLeft") or 0) / duration, 0, 1)
+		local check = if first then math.sin(math.pi * math.clamp((0.72 - draw) / 0.5, 0, 1)) ^ 2 else 0
 		local action = pose.stance(state, aim, reload > 0)
 		local desired = profile[action]
 		if action == "Aim" then
@@ -108,7 +112,7 @@ local function create(character: Model, root: BasePart, h: Humanoid, slot: numbe
 		local r, d, b = pose.reload(weapon.ReloadMs, stage, reload, root:GetAttribute("NeedsBolt") == true)
 		reach += (r - reach) * blend
 		drop += (d - drop) * blend
-		pull += (b - pull) * blend
+		pull += (math.max(b, check) - pull) * blend
 		local support = (transform * grip) * rig.left
 		local well = transform * Vector3.new(-0.1, -0.18, if slot == 1 then -0.4 else 0)
 		local hand = support:Lerp(well, reach) + Vector3.new(-0.28, -0.85, 0.32) * drop

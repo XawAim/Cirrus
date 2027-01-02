@@ -49,6 +49,9 @@ function Action.new(model: Model, id: string): Motion
 		local distance = cfg.travel * scale * math.max(shot, smooth((pull - 0.45) / 0.55))
 		if distance > 0 or previous > 0 then
 			for part, rest in original do
+				if id == "M4A1" then
+					part.Transparency = if distance > 0.001 then 0 else 1
+				end
 				part.CFrame = frame * CFrame.new(rest.Position * scale + Vector3.xAxis * distance) * rest.Rotation
 			end
 		end
